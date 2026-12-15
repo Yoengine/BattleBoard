@@ -9,7 +9,6 @@ namespace ZarDuello.Game
     public sealed class DieView : MonoBehaviour
     {
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
         public int Index { get; private set; }
         public DiceFace Face { get; private set; } = DiceFace.Kilic;
@@ -117,10 +116,12 @@ namespace ZarDuello.Game
 
         private void RefreshTint()
         {
+            // Yalnızca taban rengi: emisyon anahtar kelimesi build'de atılabildiği için kullanılmıyor.
             _renderer.GetPropertyBlock(_mpb);
-            Color c = Held ? new Color(1f, 0.85f, 0.45f) : Color.white;
+            Color c = Held
+                ? (Highlighted ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 0.78f, 0.35f))
+                : (Highlighted ? new Color(0.8f, 0.92f, 1f) : Color.white);
             _mpb.SetColor(BaseColor, c);
-            _mpb.SetColor(EmissionColor, Highlighted ? new Color(0.25f, 0.2f, 0.05f) : (Held ? new Color(0.18f, 0.12f, 0f) : Color.black));
             _renderer.SetPropertyBlock(_mpb);
         }
     }
