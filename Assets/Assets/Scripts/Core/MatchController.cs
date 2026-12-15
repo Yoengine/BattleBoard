@@ -114,7 +114,6 @@ namespace ZarDuello.Core
             }
 
             OnIncome(Active);
-            Active.BonusRollsThisTurn = 0;
             SetPhase(Phase.Main1);
         }
 
@@ -123,6 +122,7 @@ namespace ZarDuello.Core
         {
             if (Phase != Phase.Main1) return false;
             int rolls = DiceSet.DefaultRolls + Active.BonusRollsThisTurn;
+            Active.BonusRollsThisTurn = 0;
             if (Active.Status(StatusType.Sersemletme) > 0)
             {
                 rolls -= 1;

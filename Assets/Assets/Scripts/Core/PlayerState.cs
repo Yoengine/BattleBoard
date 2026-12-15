@@ -34,6 +34,10 @@ namespace ZarDuello.Core
 
         private readonly int[] _status = new int[3];
 
+        public readonly List<CardDef> Deck = new List<CardDef>();
+        public readonly List<CardDef> Hand = new List<CardDef>();
+        public readonly List<CardDef> Discard = new List<CardDef>();
+
         public event Action Changed;
 
         public PlayerState(int index, string name, HeroDef hero, int maxHp = DefaultMaxHp)

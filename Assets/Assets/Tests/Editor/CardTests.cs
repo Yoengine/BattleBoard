@@ -1,0 +1,111 @@
+using NUnit.Framework;
+using ZarDuello.Core;
+
+namespace ZarDuello.Tests
+{
+    public class CardTests
+    {
+        private static MatchController NewMatch()
+        {
+            var m = new MatchController(
+                new PlayerState(0, "Oyuncu 1", HeroDatabase.SinirBekcisi),
+                new PlayerState(1, "Oyuncu 2", HeroDatabase.SinirBekcisi),
+                new SystemRandom(7));
+            m.Start();
+            return m;
+        }
+
+        private static void GiveCard(PlayerState p, CardDef c) { p.Hand.Clear(); p.Hand.Add(c); }
+
+        [Test]
+        public void Start_DealsStartingHands_AndIncomeDraws()
+        {
+            var m = NewMatch();
+            // 1. oyuncu ilk gelirde 1 kart çeker.
+            Assert.AreEqual(MatchController.StartingHand + 1, m.Players[0].Hand.Count);
+            Assert.AreEqual(MatchController.StartingHand, m.Players[1].Hand.Count);
+            Assert.AreEqual(21, m.Players[1].Hand.Count + m.Players[1].Deck.Count);
+        }
+
+        [Test]
+        public void Sacrifice_GivesEnergy_ThenCardCanBePlayed()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            p.Hand.Clear();
+            p.Hand.Add(CardDatabase.AniDarbe);
+            p.Hand.Add(CardDatabase.SifaliIksir);
+            p.Hand.Add(CardDatabase.KalkanKaldir);
+            Assert.IsFalse(m.CanPlay(p, CardDatabase.AniDarbe));
+            Assert.IsTrue(m.SacrificeCard(p, 1));
+            Assert.IsTrue(m.SacrificeCard(p, 1));
+            Assert.AreEqual(2, p.Energy);
+            Assert.IsTrue(m.PlayCard(p, 0));
+            Assert.AreEqual(0, p.Energy);
+            Assert.AreEqual(PlayerState.DefaultMaxHp - 3, m.Players[1].Hp);
+            Assert.AreEqual(3, p.Discard.Count);
+        }
+
+        [Test]
+        public void OpponentCannotPlay_OnActiveTurn_ButDefenderCanInDefense()
+        {
+            var m = NewMatch();
+            var def = m.Players[1];
+            GiveCard(def, CardDatabase.Siper);
+            def.GainEnergy(5);
+            Assert.IsFalse(m.CanPlay(def, CardDatabase.Siper));
+
+            m.GoToRoll();
+            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic });
+            m.GoToAttack();
+            m.SelectAbility(0); // 7 hasar
+            Assert.IsTrue(m.PlayCard(def, 0)); // +4 engel
+            m.CompleteDefenseRoll(new[] { 0, 1, 2 }, new[] { DiceFace.Kalp, DiceFace.Kalp, DiceFace.Kalp });
+            Assert.AreEqual(PlayerState.DefaultMaxHp - 3, def.Hp);
+        }
+
+        [Test]
+        public void AttackBonus_AndPermanentUpgrade_AddDamage()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            p.GainEnergy(10);
+            p.Hand.Clear();
+            p.Hand.Add(CardDatabase.KeskinKenar);
+            p.Hand.Add(CardDatabase.BilemeTasi);
+            Assert.IsTrue(m.PlayCard(p, 0));
+            Assert.IsTrue(m.PlayCard(p, 0));
+            m.GoToRoll();
+            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kalp, DiceFace.Kalp });
+            m.GoToAttack();
+            m.SelectAbility(0); // 3 + 2 + 1
+            Assert.AreEqual(6, m.Pending.Outcome.Damage);
+            Assert.AreEqual(0, p.NextAttackBonus);
+        }
+
+        [Test]
+        public void ExtraRoll_InRollPhase_AddsRoll()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            GiveCard(p, CardDatabase.SansTilsimi);
+            p.GainEnergy(1);
+            m.GoToRoll();
+            Assert.IsTrue(m.PlayCard(p, 0));
+            Assert.AreEqual(4, m.Dice.RollsLeft);
+        }
+
+        [Test]
+        public void DeckReshufflesDiscard_WhenEmpty()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            p.Discard.AddRange(p.Deck);
+            p.Deck.Clear();
+            p.Hand.Clear();
+            m.Draw(p, 2);
+            Assert.AreEqual(2, p.Hand.Count);
+            Assert.AreEqual(0, p.Discard.Count);
+        }
+    }
+}
