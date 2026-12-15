@@ -1,0 +1,155 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace ZarDuello.Game
+{
+    /// <summary>Ana menü: arka planda yavaşça dönen masa, oyun modu seçimi, kurallar ve çıkış.</summary>
+    public sealed class MainMenuBootstrap : MonoBehaviour
+    {
+        [SerializeField] private GameAssets assets;
+
+        private Camera _cam;
+        private InputField _p1, _p2;
+        private GameObject _rules;
+        private float _angle;
+
+        private void Awake()
+        {
+            if (assets == null)
+            {
+                Debug.LogError("[ZarDuello] MainMenuBootstrap: GameAssets atanmamış.");
+                enabled = false;
+                return;
+            }
+#if UNITY_EDITOR
+            Application.runInBackground = true;
+#endif
+            var table = TableBuilder.Build(assets);
+            var tray = DiceTray.Create(table, assets, Vector3.zero, new Vector2(6.2f, 3.4f), 0.62f, 5);
+            for (int i = 0; i < tray.Dice.Count; i++)
+                tray.Dice[i].SetFaceImmediate((Core.DiceFace)(i + 1), tray.SlotPosition(i));
+            _cam = Camera.main;
+            BuildUi();
+        }
+
+        private void BuildUi()
+        {
+            var canvas = Ui.CreateCanvas("Menü").transform;
+
+            var title = Ui.Text("Başlık", canvas, "ZAR DÜELLOSU", 110, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            title.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(1400, 140));
+            title.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            var sub = Ui.Text("Alt Başlık", canvas, "Zar at, kart oyna, rakibini alt et", 34, Color.white);
+            sub.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -200), new Vector2(1200, 50));
+            sub.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+
+            var panel = Ui.Image("Panel", canvas, Ui.Dark);
+            panel.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(620, 560));
+            panel.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            var p = panel.transform;
+
+            _p1 = NameField(p, "1. Oyuncu adı", GameSession.Player1Name, 30);
+            _p2 = NameField(p, "2. Oyuncu adı", GameSession.Player2Name, 110);
+
+            var hotseat = Ui.Button("İki Kişi", p, "İki Kişi (Aynı Bilgisayar)", () => StartGame(GameMode.Hotseat), 30);
+            hotseat.GetComponent<RectTransform>().PlaceTopLeft(40, 200, 540, 70);
+            var cpu = Ui.Button("Bilgisayara Karşı", p, "Bilgisayara Karşı", () => StartGame(GameMode.VsComputer), 30);
+            cpu.GetComponent<RectTransform>().PlaceTopLeft(40, 285, 540, 70);
+            var rules = Ui.Button("Nasıl Oynanır", p, "Nasıl Oynanır?", ToggleRules, 26);
+            rules.GetComponent<RectTransform>().PlaceTopLeft(40, 370, 540, 60);
+            var quit = Ui.Button("Çıkış", p, "Çıkış", Quit, 26);
+            quit.GetComponent<RectTransform>().PlaceTopLeft(40, 445, 540, 60);
+
+            BuildRules(canvas);
+        }
+
+        private static InputField NameField(Transform parent, string label, string value, float y)
+        {
+            var l = Ui.Text("Etiket", parent, label, 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+            l.rectTransform.PlaceTopLeft(40, y, 540, 28);
+            var bg = Ui.Image("Ad Alanı", parent, new Color(0.95f, 0.92f, 0.85f));
+            bg.rectTransform.PlaceTopLeft(40, y + 30, 540, 44);
+            var text = Ui.Text("Metin", bg.transform, "", 24, Ui.Ink, TextAnchor.MiddleLeft);
+            text.resizeTextForBestFit = false;
+            text.supportRichText = false;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.rectTransform.Stretch();
+            text.rectTransform.offsetMin = new Vector2(12, 2);
+            text.rectTransform.offsetMax = new Vector2(-12, -2);
+            var field = bg.gameObject.AddComponent<InputField>();
+            field.textComponent = text;
+            field.characterLimit = 16;
+            field.text = value;
+            return field;
+        }
+
+        private void BuildRules(Transform canvas)
+        {
+            var bg = Ui.Image("Kurallar", canvas, new Color(0.03f, 0.03f, 0.05f, 0.95f));
+            bg.rectTransform.Stretch();
+            _rules = bg.gameObject;
+            var box = Ui.Image("Kutu", bg.transform, Ui.Dark);
+            box.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 900));
+            box.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            var t = Ui.Text("Başlık", box.transform, "NASIL OYNANIR", 48, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.PlaceTopLeft(20, 20, 1260, 60);
+            var body = Ui.Text("Metin", box.transform, RulesText, 26, Color.white, TextAnchor.UpperLeft);
+            body.resizeTextForBestFit = true;
+            body.resizeTextMinSize = 16;
+            body.rectTransform.PlaceTopLeft(50, 100, 1200, 690);
+            var close = Ui.Button("Kapat", box.transform, "Kapat", ToggleRules, 28);
+            close.GetComponent<RectTransform>().PlaceTopLeft(500, 810, 300, 64);
+            _rules.SetActive(false);
+        }
+
+        private const string RulesText =
+            "Amaç: Rakibinin canını (30) sıfıra indir.\n\n" +
+            "Tur akışı:\n" +
+            "1. Gelir: Zehrin varsa hasar alırsın, sonra 1 kart çekersin.\n" +
+            "2. Kart Oynama: Kart oynamak enerji ister. Enerjiyi elindeki bir kartı FEDA ederek kazanırsın (+1).\n" +
+            "3. Zar Atma: 5 zar, 3 atış hakkı. İlk atıştan sonra tutmak istediğin zarlara tıkla.\n" +
+            "4. Saldırı: Zarların bir yeteneğin şartını sağlıyorsa panelindeki yeteneğe tıkla.\n" +
+            "5. Savunma: Rakip 3 savunma zarı atar. Her Kalkan 2 hasar engeller, her Kılıç 1 hasar geri yansıtır.\n" +
+            "   Savunan oyuncu bu aşamada Savunma kartı da oynayabilir.\n" +
+            "6. Kart Oynama (2): Kalan kartlarını oyna, sonra turu bitir.\n\n" +
+            "Kombinasyonlar: Üçlü, Dörtlü, Beşli, Ful, Küçük Seri (ardışık 4), Büyük Seri (ardışık 5).\n" +
+            "Zar yüzleri: 1 Kılıç, 2 Kalkan, 3 Kalp, 4 Yıldız, 5 Şimşek, 6 Kurukafa.\n\n" +
+            "Durum efektleri:\n" +
+            "• Zehir: Tur başında yığın kadar hasar (kalkanı deler), her tur 1 azalır.\n" +
+            "• Sersemletme: Sonraki zar aşamasında 1 atış hakkın eksik olur.\n" +
+            "• Kalkan: Gelen hasarı yığın kadar emer.\n\n" +
+            "Kart tipleri: Saldırı, Savunma, Yardımcı, Geliştirme (kalıcı güçlenme).";
+
+        private void ToggleRules() => _rules.SetActive(!_rules.activeSelf);
+
+        private void StartGame(GameMode mode)
+        {
+            GameSession.Mode = mode;
+            GameSession.Player1Name = Clean(_p1.text, "Oyuncu 1");
+            GameSession.Player2Name = Clean(_p2.text, "Oyuncu 2");
+            SceneManager.LoadScene(GameSession.GameScene);
+        }
+
+        private static string Clean(string s, string fallback) => string.IsNullOrWhiteSpace(s) ? fallback : s.Trim();
+
+        private static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void Update()
+        {
+            if (_cam == null) return;
+            _angle += Time.deltaTime * 6f;
+            float r = 11f;
+            var pos = new Vector3(Mathf.Sin(_angle * Mathf.Deg2Rad) * r, 8.5f, -Mathf.Cos(_angle * Mathf.Deg2Rad) * r);
+            _cam.transform.position = pos;
+            _cam.transform.LookAt(Vector3.zero);
+        }
+    }
+}

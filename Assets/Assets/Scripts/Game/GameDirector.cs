@@ -72,6 +72,12 @@ namespace ZarDuello.Game
             _hud = new HudView(canvas.transform);
             _hud.Primary.onClick.AddListener(OnPrimary);
             _hud.Secondary.onClick.AddListener(OnSecondary);
+            _hud.MenuButton.onClick.AddListener(() =>
+            {
+                if (_hud.OverlayOpen) return;
+                _hud.ShowOverlay("Ana menüye dön?", "Bu maç kaybolacak.", "Evet",
+                    () => SceneManager.LoadScene(GameSession.MenuScene), "Hayır", () => { _hud.HideOverlay(); _dirty = true; });
+            });
         }
 
         // ------------------------------------------------------------ yardımcılar
