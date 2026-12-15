@@ -62,6 +62,12 @@ namespace ZarDuello.EditorTools
             assets.iconShield = Tex("Icons/icon_shield.png");
             assets.iconHeart = Tex("Icons/icon_heart.png");
             assets.iconEnergy = Tex("Icons/icon_gem.png");
+            assets.iconSword = Tex("Icons/icon_sword.png");
+            assets.iconStar = Tex("Icons/icon_star.png");
+            assets.iconBolt = Tex("Icons/icon_bolt.png");
+            assets.iconSkull = Tex("Icons/icon_skull.png");
+            assets.playerBoard = Tex("Board/player_board.png");
+            assets.diceAtlas = Tex("Dice/dice_face_atlas.png");
 
             assets.diceThrow = Clips("dieThrow");
             assets.diceShuffle = Clips("dieShuffle").FirstOrDefault();

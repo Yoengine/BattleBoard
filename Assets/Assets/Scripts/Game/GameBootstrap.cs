@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace ZarDuello.Game
 {
-    /// <summary>Oyun sahnesinin giriş noktası: masayı, zarları ve maçı kurar.</summary>
+    /// <summary>Oyun sahnesinin giriş noktası: masayı, zarları, HUD'u ve maçı kurar.</summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
         [SerializeField] private GameAssets assets;
 
         public GameAssets Assets => assets;
-        public DiceTray Tray { get; private set; }
+        public GameDirector Director { get; private set; }
 
         private void Awake()
         {
@@ -19,9 +19,14 @@ namespace ZarDuello.Game
                 return;
             }
 
+#if UNITY_EDITOR
+            // Editör odakta değilken de zarların fiziği işlesin (MCP ile test için).
+            Application.runInBackground = true;
+#endif
             var table = TableBuilder.Build(assets);
-            Tray = DiceTray.Create(table, assets, new Vector3(0f, 0f, -0.3f), new Vector2(6.2f, 3.4f), 0.62f, 5);
-            gameObject.AddComponent<DiceDebugController>().Init(Tray);
+            var tray = DiceTray.Create(table, assets, new Vector3(0f, 0f, 0f), new Vector2(6.2f, 3.4f), 0.62f, 5);
+            Director = gameObject.AddComponent<GameDirector>();
+            Director.Init(assets, tray);
         }
     }
 }

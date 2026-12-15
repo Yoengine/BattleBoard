@@ -84,8 +84,9 @@ namespace ZarDuello.Game
             cam.farClipPlane = 100f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.07f, 0.07f);
-            cam.transform.position = new Vector3(0f, 15.5f, -8.2f);
-            cam.transform.LookAt(new Vector3(0f, 0f, -0.6f));
+            // Tepsi, sol paneller ile sağ sütun arasındaki boşlukta görünsün diye kamera sola kaydırıldı.
+            cam.transform.position = new Vector3(-1.6f, 13.5f, -6.2f);
+            cam.transform.LookAt(new Vector3(-1.6f, 0f, -1.9f));
             return cam;
         }
 
