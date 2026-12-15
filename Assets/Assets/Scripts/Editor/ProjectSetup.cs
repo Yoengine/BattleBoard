@@ -46,7 +46,7 @@ namespace ZarDuello.EditorTools
             ConfigureTexture($"{Art}/Cards/card_back.png", TextureWrapMode.Clamp);
 
             var assets = LoadOrCreate<GameAssets>($"{DataDir}/GameAssets.asset");
-            assets.diceMaterial = MakeMaterial("Zar", Tex("Dice/dice_face_atlas.png"), Vector2.one, 0.45f, true);
+            assets.diceMaterial = MakeMaterial("Zar", Tex("Dice/dice_face_atlas.png"), Vector2.one, 0.45f, false);
             assets.feltMaterial = MakeMaterial("MasaKecesi", Tex("Board/table_felt.png"), new Vector2(6, 4), 0.05f, false);
             assets.woodMaterial = MakeMaterial("Ahsap", Tex("Board/table_wood_edge.png"), new Vector2(4, 1), 0.3f, false);
             assets.boardMaterial = MakeMaterial("OyuncuPaneli", Tex("Board/player_board.png"), Vector2.one, 0.1f, false);
