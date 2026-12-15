@@ -11,6 +11,7 @@ namespace ZarDuello.Game
     {
         public Button Primary { get; }
         public Button Secondary { get; }
+        public Button MenuButton { get; }
 
         private readonly Text _banner, _hint, _combo, _log;
         private readonly Text[] _phaseLabels;
@@ -40,6 +41,9 @@ namespace ZarDuello.Game
             var side = Ui.Image("Sağ Panel", canvas, Ui.Dark);
             side.rectTransform.Anchor(new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -16), new Vector2(380, 700));
             side.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+
+            MenuButton = Ui.Button("Menü", side.transform, "Menü", null, 18);
+            MenuButton.GetComponent<RectTransform>().PlaceTopLeft(262, 10, 100, 32);
 
             var phaseTitle = Ui.Text("Aşamalar", side.transform, "TUR AKIŞI", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             phaseTitle.rectTransform.PlaceTopLeft(18, 10, 340, 30);
