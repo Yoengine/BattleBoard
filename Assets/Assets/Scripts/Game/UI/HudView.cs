@@ -65,10 +65,14 @@ namespace ZarDuello.Game
 
             var logTitle = Ui.Text("Günlük Başlık", side.transform, "OLAYLAR", 20, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             logTitle.rectTransform.PlaceTopLeft(18, 426, 340, 26);
-            _log = Ui.Text("Günlük", side.transform, "", 17, new Color(0.85f, 0.85f, 0.85f), TextAnchor.LowerLeft);
+            // Günlük alttan büyür; taşan eski satırlar maskelenir.
+            var logMask = Ui.Rect("Günlük Maske", side.transform);
+            logMask.PlaceTopLeft(18, 454, 344, 236);
+            logMask.gameObject.AddComponent<RectMask2D>();
+            _log = Ui.Text("Günlük", logMask, "", 17, new Color(0.85f, 0.85f, 0.85f), TextAnchor.LowerLeft);
             _log.resizeTextForBestFit = false;
-            _log.verticalOverflow = VerticalWrapMode.Truncate;
-            _log.rectTransform.PlaceTopLeft(18, 454, 344, 236);
+            _log.verticalOverflow = VerticalWrapMode.Overflow;
+            _log.rectTransform.Stretch();
 
             // Bildirim
             _toast = Ui.Text("Bildirim", canvas, "", 40, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
