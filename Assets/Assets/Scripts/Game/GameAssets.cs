@@ -24,6 +24,12 @@ namespace ZarDuello.Game
         public Texture2D iconShield;
         public Texture2D iconHeart;
         public Texture2D iconEnergy;
+        public Texture2D iconSword;
+        public Texture2D iconStar;
+        public Texture2D iconBolt;
+        public Texture2D iconSkull;
+        public Texture2D playerBoard;
+        public Texture2D diceAtlas;
 
         [Header("Sesler")]
         public AudioClip[] diceThrow;

@@ -27,6 +27,12 @@ MonoBehaviour:
   iconShield: {fileID: 2800000, guid: d88ca08390debee4ea6733a525dfbc67, type: 3}
   iconHeart: {fileID: 2800000, guid: b3634d5c4fd642249a0f1a599e0f5319, type: 3}
   iconEnergy: {fileID: 2800000, guid: 0822fd7506edf144fb731a11e10003ec, type: 3}
+  iconSword: {fileID: 2800000, guid: 447fea9796df7ad42843227e1d3c9d40, type: 3}
+  iconStar: {fileID: 2800000, guid: 33de825d669d57e43851cb48d1ca9eaf, type: 3}
+  iconBolt: {fileID: 2800000, guid: 5a2d4f683bced214b8157b8d19f812df, type: 3}
+  iconSkull: {fileID: 2800000, guid: 393ba7ff893d8c7438091d770f4d0950, type: 3}
+  playerBoard: {fileID: 2800000, guid: 02848d3e819c0174fa24c2a525c48507, type: 3}
+  diceAtlas: {fileID: 2800000, guid: 1928dba5e93d6c44eb83cf1946860da2, type: 3}
   diceThrow:
   - {fileID: 8300000, guid: edc48df3936c4f242bcb57c10ecd3043, type: 3}
   - {fileID: 8300000, guid: 5a3b36959781e2544a5c9d11cf9c0d95, type: 3}
