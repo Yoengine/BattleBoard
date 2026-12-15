@@ -153,7 +153,8 @@ namespace ZarDuello.Core
             if (Phase != Phase.Roll) return false;
             if (!Dice.ApplyRoll(indices, faces)) return false;
             var r = CurrentResult;
-            Log($"{Active.Name} attı: {FacesText(Dice.Values)} ({r.BestComboName}). Kalan atış: {Dice.RollsLeft}");
+            string combo = r.BestComboName == "-" ? "" : $" ({r.BestComboName})";
+            Log($"{Active.Name} attı: {FacesText(Dice.Values)}{combo}. Kalan atış: {Dice.RollsLeft}");
             return true;
         }
 

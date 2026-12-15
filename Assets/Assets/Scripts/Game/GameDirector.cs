@@ -241,7 +241,7 @@ namespace ZarDuello.Game
             _hud.SetPhase(m.Phase);
 
             var a = m.Active;
-            bool ai = IsAi(m.Controller);
+            bool ai = IsAi(m.Controller) && m.Phase != Phase.GameOver;
             string who = m.Phase == Phase.Defense ? m.Opponent.Name : a.Name;
             _hud.SetBanner($"Tur {m.TurnNumber} — {who} — {PhaseInfo.Name(m.Phase)}", Hint(m, ai));
 
