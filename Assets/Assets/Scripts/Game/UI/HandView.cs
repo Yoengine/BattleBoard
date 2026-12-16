@@ -49,7 +49,9 @@ namespace ZarDuello.Game
             // Tepki penceresinde söz bu oyuncudaysa soru başlıkta sorulur ve oynanabilir kartlar parlar.
             bool asked = match.InResponse && match.Window.Holder == owner.Index;
             _title.text = asked
-                ? $"{owner.Name}: Kart oynamak istiyor musun? ({owner.Hand.Count} kart)"
+                ? (match.Window.Kind == ResponseKind.LastDefence
+                    ? $"{owner.Name}: Savunma kartı oynayacak mısın? ({owner.Hand.Count} kart)"
+                    : $"{owner.Name}: Kart oynamak istiyor musun? ({owner.Hand.Count} kart)")
                 : $"{owner.Name}: eldeki kartlar ({owner.Hand.Count})  |  Feda: +1 enerji";
             int undoable = match.UndoableSacrifices(owner);
             _undo.gameObject.SetActive(undoable > 0);

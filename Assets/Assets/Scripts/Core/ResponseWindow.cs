@@ -8,7 +8,9 @@ namespace ZarDuello.Core
         /// <summary>Battle: söz pasiften başlar, pasif pas deyince kapanır.</summary>
         Battle,
         /// <summary>Defence: söz aktiften başlar, pasif söz aldıktan sonra aktif pas deyince kapanır.</summary>
-        Defence
+        Defence,
+        /// <summary>Defence sonu: yalnızca pasife "savunma kartı oynayacak mısın?" diye sorulur; pas deyince kapanır.</summary>
+        LastDefence
     }
 
     /// <summary>
@@ -41,18 +43,18 @@ namespace ZarDuello.Core
         {
             Kind = kind;
             ActiveIndex = activeIndex;
-            // Battle'da önce pasife, Defence'ta önce aktife sorulur.
-            Holder = kind == ResponseKind.Battle ? PassiveIndex : ActiveIndex;
+            // Battle'da ve Defence sonunda önce pasife, Defence'ta önce aktife sorulur.
+            Holder = kind == ResponseKind.Defence ? ActiveIndex : PassiveIndex;
             if (Holder == PassiveIndex) PassiveHasSpoken = true;
         }
 
-        /// <summary>Söz sahibi bir kart oynadı: söz her zaman karşı tarafa geçer.</summary>
+        /// <summary>Söz sahibi bir kart oynadı: söz karşı tarafa geçer (Defence sonunda pasifte kalır).</summary>
         public bool Play(int player)
         {
             if (!IsOpen || player != Holder) return false;
             _lastWasPass = false;
             Played?.Invoke(player);
-            GiveTo(1 - player);
+            GiveTo(Kind == ResponseKind.LastDefence ? player : 1 - player);
             return true;
         }
 
@@ -73,6 +75,8 @@ namespace ZarDuello.Core
         {
             if (Kind == ResponseKind.Battle)
                 return passer == PassiveIndex; // aktifin cevabı ne olursa olsun söz pasife döner
+            if (Kind == ResponseKind.LastDefence)
+                return true;                   // tek soru: pas deyince biter
 
             // Defence:
             if (passer == ActiveIndex) return PassiveHasSpoken;  // pasif söz aldıysa aktifin pası kapatır

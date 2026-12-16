@@ -101,6 +101,18 @@ namespace ZarDuello.Tests
         }
 
         [Test]
+        public void LastDefence_OnlyPassive_PlayKeepsPriority_PassCloses()
+        {
+            var w = new ResponseWindow(ResponseKind.LastDefence, Active);
+            Assert.AreEqual(Passive, w.Holder);
+            Assert.IsTrue(w.Play(Passive));
+            Assert.AreEqual(Passive, w.Holder);
+            Assert.IsFalse(w.Pass(Active));
+            Assert.IsTrue(w.Pass(Passive));
+            Assert.IsFalse(w.IsOpen);
+        }
+
+        [Test]
         public void Events_AreRaised()
         {
             var w = new ResponseWindow(ResponseKind.Defence, Active);

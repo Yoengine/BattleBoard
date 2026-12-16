@@ -335,6 +335,8 @@ namespace ZarDuello.Game
         private static string Hint(MatchController m, bool ai)
         {
             if (ai) return m.InResponse ? "Rakip tepki vermeyi düşünüyor." : "Rakip hamlesini yapıyor.";
+            if (m.InResponse && m.Window.Kind == ResponseKind.LastDefence)
+                return "Defence sonu: savunma kartı oynayacak mısın? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
             if (m.InResponse) return "Kart oynamak istiyor musun? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
             switch (m.Phase)
             {

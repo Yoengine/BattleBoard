@@ -53,6 +53,7 @@ namespace ZarDuello.Tests
             Assert.AreEqual(PlayerState.DefaultMaxHp, m.Players[1].Hp, "savunma tepki penceresinden sonra uygulanır");
             Assert.IsTrue(m.Pass(m.Players[0]));
             Assert.IsTrue(m.Pass(m.Players[1]));
+            Assert.IsTrue(m.Pass(m.Players[1])); // Defence sonu: savunma kartı oynamadı
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, m.Players[1].Hp); // 5 - 2
             Assert.AreEqual(PlayerState.DefaultMaxHp - 1, m.Players[0].Hp);
             Assert.AreEqual(Phase.Main2, m.Phase);

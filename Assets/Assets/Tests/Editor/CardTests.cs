@@ -65,6 +65,7 @@ namespace ZarDuello.Tests
             m.CompleteDefenseRoll(new[] { 0, 1, 2 }, new[] { DiceFace.Kalp, DiceFace.Kalp, DiceFace.Kalp });
             Assert.IsTrue(m.Pass(m.Players[0]));
             Assert.IsTrue(m.Pass(def));
+            Assert.IsTrue(m.Pass(def)); // Defence sonu
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, def.Hp);
         }
 
