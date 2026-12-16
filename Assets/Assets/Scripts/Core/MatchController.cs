@@ -406,8 +406,8 @@ namespace ZarDuello.Core
         private void OpenWindow(ResponseKind kind)
         {
             Window = new ResponseWindow(kind, ActiveIndex);
-            Window.PriorityChanged += i => Log($"Söz {Players[i].Name} oyuncusunda: kart oynamak istiyor mu?");
-            Log($"Tepki penceresi açıldı. Söz {Players[Window.Holder].Name} oyuncusunda.");
+            Window.PriorityChanged += i => Log($"Söz sırası: {Players[i].Name} (kart oynamak istiyor mu?)");
+            Log($"Tepki penceresi açıldı. Söz sırası: {Players[Window.Holder].Name}.");
             RaisePhaseStepChanged();
         }
 
