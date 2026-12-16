@@ -101,6 +101,10 @@ namespace ZarDuello.Core
         /// <summary>Açık tepki penceresi; yoksa null.</summary>
         public ResponseWindow Window { get; private set; }
         public int TurnNumber { get; private set; }
+        /// <summary>Bu turda başlatılan ek atak sayısı (ör. "tekrar atak fazı başlar" yetenekleri).</summary>
+        public int ExtraAttacksThisTurn { get; private set; }
+        /// <summary>Bir turda en fazla kaç ek atak başlayabilir (sonsuz döngüyü önler).</summary>
+        public const int MaxExtraAttacksPerTurn = 1;
         public DiceSet Dice { get; } = new DiceSet();
         public DiceSet DefenseDice { get; } = new DiceSet(DefenseDiceCount);
         public PendingAttack Pending { get; private set; }
@@ -159,6 +163,7 @@ namespace ZarDuello.Core
         private void StartTurn()
         {
             TurnNumber++;
+            ExtraAttacksThisTurn = 0;
             Log($"— Tur {TurnNumber}: {Active.Name} —");
 
             SetPhase(Phase.Pre);
@@ -302,7 +307,7 @@ namespace ZarDuello.Core
         {
             if (Phase != Phase.Battle || BattleStep != BattleStep.Ability) return false;
             Log($"{Active.Name} yetenek kullanmadı.");
-            SetPhase(Phase.Main2);
+            FinishAttack(false);
             return true;
         }
 
@@ -319,7 +324,7 @@ namespace ZarDuello.Core
                 // Tepki sırasında zarlar değişti ve yeteneğin şartı artık sağlanmıyor.
                 Log($"{ability.Name} boşa gitti: zarlar artık şartı sağlamıyor.");
                 Pending = null;
-                SetPhase(Phase.Main2);
+                FinishAttack(false);
                 return;
             }
             Log($"{Active.Name} → {ability.Name}!");
@@ -341,7 +346,7 @@ namespace ZarDuello.Core
             if (!outcome.TargetsOpponent)
             {
                 Pending = null;
-                SetPhase(Phase.Main2);
+                FinishAttack(outcome.ExtraAttack);
                 return;
             }
 
@@ -350,6 +355,16 @@ namespace ZarDuello.Core
             {
                 Log("Saldırı savunulamaz!");
                 ResolvePending(blocked: 0, reflected: 0);
+                return;
+            }
+
+            // Savunma zarı atılamaz: Defence doğrudan tepki penceresiyle başlar (savunma kartı oynanabilir).
+            if (outcome.NoDefenceRoll)
+            {
+                DefenceStep = DefenceStep.Response;
+                SetPhase(Phase.Defence);
+                Log($"{Opponent.Name} savunma zarı atamaz: {outcome.Damage} hasar geliyor (savunma kartı oynanabilir).");
+                OpenWindow(ResponseKind.Defence);
                 return;
             }
 
@@ -453,8 +468,27 @@ namespace ZarDuello.Core
                 Damaged?.Invoke(Active, r);
             }
 
+            bool extra = o.ExtraAttack;
             Pending = null;
             if (CheckGameOver()) return;
+            FinishAttack(extra);
+        }
+
+        /// <summary>
+        /// Saldırı bitti: yetenek ek atak veriyorsa (ve bu turun hakkı dolmadıysa) yeni bir
+        /// Battle zar atma adımı başlar, yoksa Main 2'ye geçilir.
+        /// </summary>
+        private void FinishAttack(bool extraAttack)
+        {
+            if (extraAttack && ExtraAttacksThisTurn < MaxExtraAttacksPerTurn)
+            {
+                ExtraAttacksThisTurn++;
+                Log($"{Active.Name} yeniden saldırıyor: yeni atak fazı!");
+                Dice.ResetTurn(DiceSet.DefaultRolls);
+                BattleStep = BattleStep.Roll;
+                SetPhase(Phase.Battle);
+                return;
+            }
             SetPhase(Phase.Main2);
         }
 
