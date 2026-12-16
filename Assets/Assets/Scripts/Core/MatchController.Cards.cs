@@ -77,13 +77,14 @@ namespace ZarDuello.Core
         private CardTiming CurrentTimingFor(PlayerState p)
         {
             if (Phase == Phase.GameOver || Phase == Phase.NotStarted) return CardTiming.None;
-            if (Phase == Phase.Defense) return p == Opponent ? CardTiming.Defense : CardTiming.None;
+            // Tepki penceresinde yalnızca söz sahibi kart oynayabilir.
+            if (Window != null) return p.Index == Window.Holder ? (p == Opponent ? CardTiming.Defense : CardTiming.Roll) : CardTiming.None;
             if (p != Active) return CardTiming.None;
             switch (Phase)
             {
                 case Phase.Main1:
                 case Phase.Main2: return CardTiming.Main;
-                case Phase.Roll: return CardTiming.Roll;
+                case Phase.Battle: return BattleStep == BattleStep.Roll ? CardTiming.Roll : CardTiming.None;
                 default: return CardTiming.None;
             }
         }
@@ -100,7 +101,7 @@ namespace ZarDuello.Core
             if (p.Energy < card.Cost) { reason = $"Yetersiz enerji ({p.Energy}/{card.Cost})."; return false; }
             foreach (var e in card.Effects)
             {
-                if (e.Kind == CardEffectKind.ExtraRoll && Phase == Phase.Roll && Dice.AllHeld)
+                if (e.Kind == CardEffectKind.ExtraRoll && Phase == Phase.Battle && Dice.AllHeld)
                 { reason = "Tüm zarlar tutulu."; return false; }
                 if (e.Kind == CardEffectKind.PreventDamage && Pending == null)
                 { reason = "Engellenecek saldırı yok."; return false; }
@@ -127,7 +128,8 @@ namespace ZarDuello.Core
             var foe = Players[1 - p.Index];
             foreach (var e in card.Effects) ApplyEffect(p, foe, e);
             p.Notify();
-            AfterDirectEffect();
+            if (AfterDirectEffect()) return true;
+            OnResponseCardPlayed(p); // tepki penceresindeyse söz karşıya geçer
             return true;
         }
 
@@ -236,7 +238,7 @@ namespace ZarDuello.Core
                     Draw(self, e.Amount);
                     break;
                 case CardEffectKind.ExtraRoll:
-                    if (Phase == Phase.Roll) Dice.AddRolls(e.Amount);
+                    if (Phase == Phase.Battle && BattleStep == BattleStep.Roll) Dice.AddRolls(e.Amount);
                     else self.BonusRollsThisTurn += e.Amount;
                     break;
                 case CardEffectKind.PreventDamage:

@@ -3,16 +3,36 @@ using System.Collections.Generic;
 
 namespace ZarDuello.Core
 {
+    /// <summary>
+    /// Bir turun aşamaları, bu sırayla: Pre → Income → Main1 → Battle → Defence → Main2 → End.
+    /// End'den sonra rakip aktif oyuncu olur ve onun turu Pre'den başlar.
+    /// </summary>
     public enum Phase
     {
         NotStarted,
-        Income,     // gelir: zehir işler, kart çekilir
-        Main1,      // kart oynama
-        Roll,       // zar atma (5 zar, 3 atış)
-        Attack,     // yetenek seçimi
-        Defense,    // savunan oyuncu savunma zarı atar / kart oynar
-        Main2,      // kart oynama
+        Pre,        // tur başı efektleri (zehir vb.); yoksa hemen geçilir
+        Income,     // aktif oyuncu el limitine kadar kart çeker
+        Main1,      // kart oynama ve feda (Main 1 kartları)
+        Battle,     // zar at → kart oyna → yetenek seç → tepki penceresi
+        Defence,    // pasif savunma zarı atar → tepki penceresi → hasar
+        Main2,      // kart oynama ve feda (Main 2 kartları)
+        End,        // tur sonu efektleri; sonra sıra rakibe geçer
         GameOver
+    }
+
+    /// <summary>Battle aşamasının adımları.</summary>
+    public enum BattleStep
+    {
+        Roll,       // a) zar atma, b) kart oynama
+        Ability,    // c) yetenek seçimi
+        Response    // d) tepki penceresi (bekleyen yetenek henüz uygulanmadı)
+    }
+
+    /// <summary>Defence aşamasının adımları.</summary>
+    public enum DefenceStep
+    {
+        Roll,       // a) pasif savunma zarı atar
+        Response    // b) tepki penceresi; kapanınca savunma uygulanır
     }
 
     public static class PhaseInfo
@@ -21,24 +41,32 @@ namespace ZarDuello.Core
         {
             switch (p)
             {
-                case Phase.Income: return "Gelir";
-                case Phase.Main1: return "Kart Oynama";
-                case Phase.Roll: return "Zar Atma";
-                case Phase.Attack: return "Saldırı";
-                case Phase.Defense: return "Savunma";
-                case Phase.Main2: return "Kart Oynama (2)";
+                case Phase.Pre: return "Pre";
+                case Phase.Income: return "Income";
+                case Phase.Main1: return "Main 1";
+                case Phase.Battle: return "Battle";
+                case Phase.Defence: return "Defence";
+                case Phase.Main2: return "Main 2";
+                case Phase.End: return "End";
                 case Phase.GameOver: return "Oyun Bitti";
                 default: return "-";
             }
         }
+
+        /// <summary>Arayüzde gösterilen tur sırası.</summary>
+        public static readonly Phase[] TurnOrder =
+            { Phase.Pre, Phase.Income, Phase.Main1, Phase.Battle, Phase.Defence, Phase.Main2, Phase.End };
     }
 
-    /// <summary>Savunmaya giden bekleyen saldırı.</summary>
+    /// <summary>Seçilmiş ama henüz uygulanmamış yetenek (Battle'da) ya da savunmaya giden saldırı (Defence'ta).</summary>
     public sealed class PendingAttack
     {
         public AbilityDef Ability;
         public AbilityOutcome Outcome;
         public int ExtraBlock;      // savunma kartlarından gelen ek engel
+        public bool DefenceRolled;  // savunma zarı atıldı mı
+        public int DiceBlock;       // savunma zarlarındaki Kalkanlardan gelen engel
+        public int Reflect;         // savunma zarlarındaki Kılıçlardan gelen yansıtma
     }
 
     /// <summary>
@@ -53,11 +81,15 @@ namespace ZarDuello.Core
 
         public PlayerState[] Players { get; }
         public int ActiveIndex { get; private set; }
+        /// <summary>Sırası gelen oyuncu.</summary>
         public PlayerState Active => Players[ActiveIndex];
+        /// <summary>Pasif oyuncu (sırası gelmeyen).</summary>
         public PlayerState Opponent => Players[1 - ActiveIndex];
-        /// <summary>Şu an karar vermesi gereken oyuncu (savunmada savunan).</summary>
-        public PlayerState Controller => Phase == Phase.Defense ? Opponent : Active;
         public Phase Phase { get; private set; } = Phase.NotStarted;
+        public BattleStep BattleStep { get; private set; }
+        public DefenceStep DefenceStep { get; private set; }
+        /// <summary>Açık tepki penceresi; yoksa null.</summary>
+        public ResponseWindow Window { get; private set; }
         public int TurnNumber { get; private set; }
         public DiceSet Dice { get; } = new DiceSet();
         public DiceSet DefenseDice { get; } = new DiceSet(DefenseDiceCount);
@@ -65,11 +97,27 @@ namespace ZarDuello.Core
         public PlayerState Winner { get; private set; }
         public IRandom Rng { get; }
 
+        /// <summary>
+        /// Şu an karar vermesi gereken oyuncu: tepki penceresinde söz sahibi,
+        /// savunma zarında pasif oyuncu, diğer her durumda aktif oyuncu.
+        /// </summary>
+        public PlayerState Controller
+        {
+            get
+            {
+                if (Window != null) return Players[Window.Holder];
+                if (Phase == Phase.Defence) return Opponent;
+                return Active;
+            }
+        }
+
+        public bool InResponse => Window != null;
+
         public event Action<Phase> PhaseChanged;
         public event Action<string> Logged;
         public event Action Changed;
         public event Action<PlayerState> GameEnded;
-        /// <summary>Yetenek kullanıldı (saldıran, yetenek).</summary>
+        /// <summary>Yetenek uygulandı (saldıran, yetenek).</summary>
         public event Action<PlayerState, AbilityDef> AbilityUsed;
         /// <summary>Hasar gerçekleşti (hedef, miktar).</summary>
         public event Action<PlayerState, int> Damaged;
@@ -86,7 +134,7 @@ namespace ZarDuello.Core
 
         public DiceResult CurrentResult => new DiceResult(Dice.Values);
 
-        // ------------------------------------------------------------------ akış
+        // ------------------------------------------------------- tur başı / sonu
 
         public void Start(int firstPlayer = 0)
         {
@@ -97,12 +145,25 @@ namespace ZarDuello.Core
             StartTurn();
         }
 
+        /// <summary>Pre ve Income oyuncu kararı gerektirmez: hemen uygulanıp Main 1'e geçilir.</summary>
         private void StartTurn()
         {
             TurnNumber++;
-            SetPhase(Phase.Income);
             Log($"— Tur {TurnNumber}: {Active.Name} —");
 
+            SetPhase(Phase.Pre);
+            ApplyPreEffects();
+            if (CheckGameOver()) return;
+
+            SetPhase(Phase.Income);
+            OnIncome(Active);
+
+            SetPhase(Phase.Main1);
+        }
+
+        /// <summary>Pre: tur başında tetiklenen efektler. Şimdilik yalnızca zehir.</summary>
+        private void ApplyPreEffects()
+        {
             int poison = Active.Status(StatusType.Zehir);
             if (poison > 0)
             {
@@ -110,15 +171,25 @@ namespace ZarDuello.Core
                 Active.AddStatus(StatusType.Zehir, -1);
                 Log($"{Active.Name} zehirden {dealt} hasar aldı.");
                 Damaged?.Invoke(Active, dealt);
-                if (CheckGameOver()) return;
             }
-
-            OnIncome(Active);
-            SetPhase(Phase.Main1);
         }
 
-        /// <summary>Kart oynama aşamasından zar aşamasına geçer.</summary>
-        public bool GoToRoll()
+        /// <summary>Main 2'den çıkış: End efektleri uygulanır ve sıra rakibe geçer.</summary>
+        public bool EndTurn()
+        {
+            if (Phase != Phase.Main2) return false;
+            SetPhase(Phase.End);
+            OnTurnEnd(Active);
+            if (CheckGameOver()) return true;
+            ActiveIndex = 1 - ActiveIndex;
+            StartTurn();
+            return true;
+        }
+
+        // ------------------------------------------------------------- Battle
+
+        /// <summary>Main 1'den Battle'a geçer (zar atma adımı).</summary>
+        public bool GoToBattle()
         {
             if (Phase != Phase.Main1) return false;
             int rolls = DiceSet.DefaultRolls + Active.BonusRollsThisTurn;
@@ -130,27 +201,30 @@ namespace ZarDuello.Core
                 Log($"{Active.Name} sersemlemiş: bu tur 1 atış hakkı eksik.");
             }
             Dice.ResetTurn(Math.Max(1, rolls));
-            SetPhase(Phase.Roll);
+            BattleStep = BattleStep.Roll;
+            SetPhase(Phase.Battle);
             return true;
         }
 
+        private bool InBattleRoll => Phase == Phase.Battle && BattleStep == BattleStep.Roll;
+
         public bool ToggleHold(int index)
         {
-            if (Phase != Phase.Roll) return false;
+            if (!InBattleRoll) return false;
             return Dice.ToggleHold(index);
         }
 
         /// <summary>Atılacak zarların indeksleri; boşsa atış yapılamaz.</summary>
         public int[] BeginRoll()
         {
-            if (Phase != Phase.Roll || !Dice.CanRoll) return Array.Empty<int>();
+            if (!InBattleRoll || !Dice.CanRoll) return Array.Empty<int>();
             return Dice.UnheldIndices();
         }
 
         /// <summary>Fiziksel (ya da RNG) zar sonucunu uygular.</summary>
         public bool CompleteRoll(int[] indices, DiceFace[] faces)
         {
-            if (Phase != Phase.Roll) return false;
+            if (!InBattleRoll) return false;
             if (!Dice.ApplyRoll(indices, faces)) return false;
             var r = CurrentResult;
             string combo = r.BestComboName == "-" ? "" : $" ({r.BestComboName})";
@@ -167,10 +241,12 @@ namespace ZarDuello.Core
             return CompleteRoll(idx, faces);
         }
 
+        /// <summary>Zar atmayı bitirir, yetenek seçimine geçer.</summary>
         public bool GoToAttack()
         {
-            if (Phase != Phase.Roll || !Dice.HasRolled) return false;
-            SetPhase(Phase.Attack);
+            if (!InBattleRoll || !Dice.HasRolled) return false;
+            BattleStep = BattleStep.Ability;
+            RaisePhaseStepChanged();
             return true;
         }
 
@@ -185,9 +261,13 @@ namespace ZarDuello.Core
             return list;
         }
 
+        /// <summary>
+        /// Yetenek seçilir ama uygulanmaz: "bekleyen yetenek" olur ve tepki penceresi açılır
+        /// (söz pasif oyuncudan başlar).
+        /// </summary>
         public bool SelectAbility(int abilityIndex)
         {
-            if (Phase != Phase.Attack) return false;
+            if (Phase != Phase.Battle || BattleStep != BattleStep.Ability) return false;
             if (!AvailableAbilities().Contains(abilityIndex)) return false;
 
             var ability = Active.Hero.Abilities[abilityIndex];
@@ -197,6 +277,28 @@ namespace ZarDuello.Core
                 outcome.Damage += Active.NextAttackBonus + Active.PermanentDamageBonus;
                 Active.NextAttackBonus = 0;
             }
+            Pending = new PendingAttack { Ability = ability, Outcome = outcome };
+            Log($"{Active.Name} yeteneğini seçti: {ability.Name}.");
+
+            BattleStep = BattleStep.Response;
+            OpenWindow(ResponseKind.Battle);
+            return true;
+        }
+
+        /// <summary>Yetenek seçmeden Battle'ı bitirir (Defence atlanır).</summary>
+        public bool SkipAttack()
+        {
+            if (Phase != Phase.Battle || BattleStep != BattleStep.Ability) return false;
+            Log($"{Active.Name} yetenek kullanmadı.");
+            SetPhase(Phase.Main2);
+            return true;
+        }
+
+        /// <summary>Battle tepki penceresi kapandı: bekleyen yetenek uygulanır.</summary>
+        private void ApplyPendingAbility()
+        {
+            var ability = Pending.Ability;
+            var outcome = Pending.Outcome;
             Log($"{Active.Name} → {ability.Name}!");
             AbilityUsed?.Invoke(Active, ability);
 
@@ -212,49 +314,49 @@ namespace ZarDuello.Core
                 Log($"{Active.Name} {outcome.Shield} Kalkan kazandı.");
             }
 
+            // Rakibi hedeflemeyen yetenek: Defence atlanır.
             if (!outcome.TargetsOpponent)
             {
+                Pending = null;
                 SetPhase(Phase.Main2);
-                return true;
+                return;
             }
 
-            Pending = new PendingAttack { Ability = ability, Outcome = outcome };
+            // Savunulamaz yetenek: savunma zarı atılmaz, hasar doğrudan uygulanır.
             if (outcome.Unblockable)
             {
                 Log("Saldırı savunulamaz!");
                 ResolvePending(blocked: 0, reflected: 0);
-                return true;
+                return;
             }
 
             DefenseDice.ResetTurn(1);
-            SetPhase(Phase.Defense);
+            DefenceStep = DefenceStep.Roll;
+            SetPhase(Phase.Defence);
             Log($"{Opponent.Name} savunuyor: {outcome.Damage} hasar geliyor.");
-            return true;
         }
 
-        public bool SkipAttack()
-        {
-            if (Phase != Phase.Attack) return false;
-            Log($"{Active.Name} saldırmadı.");
-            SetPhase(Phase.Main2);
-            return true;
-        }
+        // ------------------------------------------------------------ Defence
 
         public int[] BeginDefenseRoll()
         {
-            if (Phase != Phase.Defense || !DefenseDice.CanRoll) return Array.Empty<int>();
+            if (Phase != Phase.Defence || DefenceStep != DefenceStep.Roll || !DefenseDice.CanRoll) return Array.Empty<int>();
             return DefenseDice.UnheldIndices();
         }
 
+        /// <summary>Savunma zarı atıldı: sonuç saklanır, tepki penceresi açılır (söz aktiften başlar).</summary>
         public bool CompleteDefenseRoll(int[] indices, DiceFace[] faces)
         {
-            if (Phase != Phase.Defense) return false;
+            if (Phase != Phase.Defence || DefenceStep != DefenceStep.Roll) return false;
             if (!DefenseDice.ApplyRoll(indices, faces)) return false;
             var r = new DiceResult(DefenseDice.Values);
-            int blocked = r.Count(DiceFace.Kalkan) * BlockPerShieldFace + Opponent.PermanentBlockBonus + Pending.ExtraBlock;
-            int reflected = r.Count(DiceFace.Kilic) * ReflectPerSwordFace;
-            Log($"{Opponent.Name} savunma zarı: {FacesText(DefenseDice.Values)} → {blocked} engel, {reflected} geri yansıtma.");
-            ResolvePending(blocked, reflected);
+            Pending.DefenceRolled = true;
+            Pending.DiceBlock = r.Count(DiceFace.Kalkan) * BlockPerShieldFace;
+            Pending.Reflect = r.Count(DiceFace.Kilic) * ReflectPerSwordFace;
+            Log($"{Opponent.Name} savunma zarı: {FacesText(DefenseDice.Values)} → {Pending.DiceBlock} engel, {Pending.Reflect} geri yansıtma.");
+
+            DefenceStep = DefenceStep.Response;
+            OpenWindow(ResponseKind.Defence);
             return true;
         }
 
@@ -266,6 +368,9 @@ namespace ZarDuello.Core
             for (int k = 0; k < idx.Length; k++) faces[k] = (DiceFace)Rng.Range(1, 7);
             return CompleteDefenseRoll(idx, faces);
         }
+
+        /// <summary>Savunmanın toplam engeli: zar + kalıcı geliştirme + savunma kartları.</summary>
+        public int TotalBlock => Pending == null ? 0 : Pending.DiceBlock + Opponent.PermanentBlockBonus + Pending.ExtraBlock;
 
         private void ResolvePending(int blocked, int reflected)
         {
@@ -296,13 +401,49 @@ namespace ZarDuello.Core
             SetPhase(Phase.Main2);
         }
 
-        public bool EndTurn()
+        // ------------------------------------------------------- tepki penceresi
+
+        private void OpenWindow(ResponseKind kind)
         {
-            if (Phase != Phase.Main2) return false;
-            OnTurnEnd(Active);
-            ActiveIndex = 1 - ActiveIndex;
-            StartTurn();
+            Window = new ResponseWindow(kind, ActiveIndex);
+            Window.PriorityChanged += i => Log($"Söz {Players[i].Name} oyuncusunda: kart oynamak istiyor mu?");
+            Log($"Tepki penceresi açıldı. Söz {Players[Window.Holder].Name} oyuncusunda.");
+            RaisePhaseStepChanged();
+        }
+
+        /// <summary>Söz sahibi kart oynamıyor ("pas").</summary>
+        public bool Pass(PlayerState p)
+        {
+            if (Window == null || p.Index != Window.Holder) return false;
+            Log($"{p.Name} pas geçti.");
+            Window.Pass(p.Index);
+            if (!Window.IsOpen) CloseWindow();
+            else RaisePhaseStepChanged();
             return true;
+        }
+
+        /// <summary>Kart oynandıktan sonra söz karşı tarafa geçer.</summary>
+        private void OnResponseCardPlayed(PlayerState p)
+        {
+            if (Window == null || p.Index != Window.Holder || Phase == Phase.GameOver) return;
+            Window.Play(p.Index);
+            RaisePhaseStepChanged();
+        }
+
+        private void CloseWindow()
+        {
+            var kind = Window.Kind;
+            Window = null;
+            if (kind == ResponseKind.Battle)
+            {
+                Log("Tepki penceresi kapandı, yetenek uygulanıyor.");
+                ApplyPendingAbility();
+            }
+            else
+            {
+                Log("Tepki penceresi kapandı, savunma uygulanıyor.");
+                ResolvePending(TotalBlock, Pending.Reflect);
+            }
         }
 
         // --------------------------------------------------------------- yardımcı
@@ -317,6 +458,7 @@ namespace ZarDuello.Core
             bool bothDead = Players[0].IsDead && Players[1].IsDead;
             Winner = bothDead ? null : Players[1 - loser.Index];
             Pending = null;
+            Window = null;
             SetPhase(Phase.GameOver);
             Log(Winner == null ? "Berabere!" : $"{Winner.Name} kazandı!");
             GameEnded?.Invoke(Winner);
@@ -331,6 +473,13 @@ namespace ZarDuello.Core
             Phase = p;
             OnPhaseChangedPartial(); // aşama değişince feda geri alma hakkı biter
             PhaseChanged?.Invoke(p);
+            RaiseChanged();
+        }
+
+        /// <summary>Aşama içindeki adım ya da söz sahibi değişti (feda geri alma hakkı da biter).</summary>
+        private void RaisePhaseStepChanged()
+        {
+            OnPhaseChangedPartial();
             RaiseChanged();
         }
 
