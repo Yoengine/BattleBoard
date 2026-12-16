@@ -132,9 +132,9 @@ namespace ZarDuello.Tests
             m.Start();
             var passive = m.Players[1];
             passive.Hand.Clear();
-            passive.Hand.Add(CardDatabase.Siper);
-            passive.GainEnergy(2);
+            passive.Hand.Add(TestCards.Siper);
             SelectSwordAttack(m);
+            passive.GainEnergy(2);
 
             Assert.IsTrue(m.PlayCard(passive, 0));
             Assert.AreSame(m.Players[0], m.Controller);
@@ -156,11 +156,11 @@ namespace ZarDuello.Tests
             var active = m.Players[0];
             var passive = m.Players[1];
             passive.Hand.Clear();
-            passive.Hand.Add(CardDatabase.Siper);
-            passive.GainEnergy(2);
+            passive.Hand.Add(TestCards.Siper);
             active.Hand.Clear();
-            active.Hand.Add(CardDatabase.KeskinKenar);
+            active.Hand.Add(TestCards.KeskinKenar);
             SelectSwordAttack(m);
+            passive.GainEnergy(2);
             active.GainEnergy(1);
 
             m.PlayCard(passive, 0);
@@ -176,10 +176,10 @@ namespace ZarDuello.Tests
             m.Start();
             var passive = m.Players[1];
             passive.Hand.Clear();
-            passive.Hand.Add(CardDatabase.AniDarbe);
+            passive.Hand.Add(TestCards.AniDarbe);
             passive.GainEnergy(5);
             SelectSwordAttack(m);
-            Assert.IsFalse(m.CanPlay(passive, CardDatabase.AniDarbe));
+            Assert.IsFalse(m.CanPlay(passive, TestCards.AniDarbe));
         }
 
         // ----------------------------------------------- Defence tepki penceresi
@@ -191,9 +191,9 @@ namespace ZarDuello.Tests
             active = m.Players[0];
             passive = m.Players[1];
             active.Hand.Clear();
-            active.Hand.Add(CardDatabase.KeskinKenar);
+            active.Hand.Add(TestCards.KeskinKenar);
             passive.Hand.Clear();
-            passive.Hand.Add(CardDatabase.Siper);
+            passive.Hand.Add(TestCards.Siper);
             SelectSwordAttack(m);
             m.Pass(passive);
             m.CompleteDefenseRoll(new[] { 0, 1, 2 }, F(3, 3, 3)); // engel yok
@@ -259,7 +259,7 @@ namespace ZarDuello.Tests
             m.Pass(active);
             m.Pass(passive);                          // tepki penceresi kapandı
             Assert.AreEqual(DefenceStep.LastCall, m.DefenceStep);
-            Assert.IsFalse(m.CanPlay(active, CardDatabase.KeskinKenar), "son söz yalnızca pasifte");
+            Assert.IsFalse(m.CanPlay(active, TestCards.KeskinKenar), "son söz yalnızca pasifte");
             Assert.IsTrue(m.PlayCard(passive, 0));    // Siper: +4 engel
             Assert.AreSame(passive, m.Controller, "kart oynasa da söz pasifte kalır");
             Assert.IsTrue(m.Pass(passive));
@@ -274,9 +274,9 @@ namespace ZarDuello.Tests
             m.Start();
             var passive = m.Players[1];
             passive.Hand.Clear();
-            passive.Hand.Add(CardDatabase.Siper);
-            passive.Hand.Add(CardDatabase.AniDarbe);
-            passive.Hand.Add(CardDatabase.ZehirliOk);
+            passive.Hand.Add(TestCards.Siper);
+            passive.Hand.Add(TestCards.AniDarbe);
+            passive.Hand.Add(TestCards.ZehirliOk);
             SelectSwordAttack(m);
             Assert.IsTrue(m.SacrificeCard(passive, 1));
             Assert.IsTrue(m.SacrificeCard(passive, 1));
