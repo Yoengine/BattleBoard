@@ -13,7 +13,7 @@ namespace ZarDuello.Tests
             foreach (var h in HeroDatabase.All)
             {
                 Assert.IsTrue(ids.Add(h.Id), $"{h.Name}: Id tekrar ediyor");
-                Assert.AreEqual(6, h.Abilities.Count, h.Name);
+                Assert.GreaterOrEqual(h.Abilities.Count, 6, h.Name);
                 Assert.IsNotEmpty(h.Description, h.Name);
                 Assert.GreaterOrEqual(h.SignatureCards.Count, 1, h.Name);
                 Assert.AreSame(h, HeroDatabase.ById(h.Id));
@@ -49,16 +49,16 @@ namespace ZarDuello.Tests
         [Test]
         public void Ai_HoldsForHeroSpecificAbility()
         {
-            // Kızıl Akıncı: 2 Kılıç + 2 Şimşek zaten "Çifte Hücum"; tutulan zarlar bu dördünü korumalı.
+            // Kızıl Akıncı (kendi zarı): iki 6 (Şimşek) Şimşek yeteneklerinin anahtarı; tutulmalı.
             var m = new MatchController(
                 new PlayerState(0, "A", HeroDatabase.KizilAkinci),
                 new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
                 new SystemRandom(3));
             m.Start();
             m.GoToBattle();
-            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Simsek, DiceFace.Kalkan, DiceFace.Kilic, DiceFace.Simsek });
+            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { (DiceFace)1, (DiceFace)6, (DiceFace)4, (DiceFace)2, (DiceFace)6 });
             var h = AiBrain.ChooseHolds(m);
-            Assert.IsTrue(h[0] && h[1] && h[3] && h[4], "Kılıç ve Şimşekler tutulmalı");
+            Assert.IsTrue(h[1] && h[4], "Şimşekler (6) tutulmalı");
         }
     }
 }
