@@ -79,22 +79,32 @@ namespace ZarDuello.Core
             p.Notify();
         }
 
-        private CardTiming CurrentTimingFor(PlayerState p)
+        /// <summary>
+        /// Oyuncu için şu anki zamanlama. Kendi turunda: Main 1 / Battle / Main 2.
+        /// Tepki penceresinde yalnızca söz sahibi: aktifse "kendi turunda tepki",
+        /// pasifse "rakibin turunda tepki". Diğer her durumda hiçbir kart oynanamaz.
+        /// </summary>
+        public CardTiming CurrentTimingFor(PlayerState p)
         {
-            if (Phase == Phase.GameOver || Phase == Phase.NotStarted) return CardTiming.None;
-            // Tepki penceresinde yalnızca söz sahibi kart oynayabilir.
-            if (Window != null) return p.Index == Window.Holder ? (p == Opponent ? CardTiming.Defense : CardTiming.Roll) : CardTiming.None;
+            if (Window != null)
+            {
+                if (p.Index != Window.Holder) return CardTiming.None;
+                return p == Active ? CardTiming.ResponseOwnTurn : CardTiming.ResponseFoeTurn;
+            }
             if (p != Active) return CardTiming.None;
             switch (Phase)
             {
-                case Phase.Main1:
-                case Phase.Main2: return CardTiming.Main;
-                case Phase.Battle: return BattleStep == BattleStep.Roll ? CardTiming.Roll : CardTiming.None;
-                default: return CardTiming.None;
+                case Phase.Main1: return CardTiming.Main1;
+                case Phase.Main2: return CardTiming.Main2;
+                case Phase.Battle: return BattleStep == BattleStep.Response ? CardTiming.None : CardTiming.Battle;
+                default: return CardTiming.None;   // Pre, Income, Defence zar adımı, End, oyun sonu
             }
         }
 
-        /// <summary>Oyuncu şu an kart feda edebilir mi (kendi kararı olan bir aşamada mı)?</summary>
+        /// <summary>Kartın zamanlaması şu an uygun mu (enerjiye bakmadan)?</summary>
+        public bool TimingAllows(PlayerState p, CardDef card) => (card.Timing & CurrentTimingFor(p)) != 0;
+
+        /// <summary>Oyuncu şu an kart feda edebilir mi (karar sırası onda mı)?</summary>
         public bool CanSacrifice(PlayerState p) => CurrentTimingFor(p) != CardTiming.None;
 
         /// <summary>Kart şu an oynanabilir mi? reason: neden oynanamadığı.</summary>
@@ -102,14 +112,21 @@ namespace ZarDuello.Core
         {
             var timing = CurrentTimingFor(p);
             if (timing == CardTiming.None) { reason = "Şu an kart oynayamazsın."; return false; }
-            if ((card.Timing & timing) == 0) { reason = "Bu kart bu aşamada oynanamaz."; return false; }
+            if ((card.Timing & timing) == 0)
+            { reason = $"Bu kart şu an oynanamaz (oynanabildiği yer: {CardTimingInfo.Describe(card.Timing)})."; return false; }
             if (p.Energy < card.Cost) { reason = $"Yetersiz enerji ({p.Energy}/{card.Cost})."; return false; }
             foreach (var e in card.Effects)
             {
-                if (e.Kind == CardEffectKind.ExtraRoll && Phase == Phase.Battle && Dice.AllHeld)
-                { reason = "Tüm zarlar tutulu."; return false; }
-                if (e.Kind == CardEffectKind.PreventDamage && Pending == null)
-                { reason = "Engellenecek saldırı yok."; return false; }
+                if (e.Kind == CardEffectKind.ExtraRoll && Phase == Phase.Battle)
+                {
+                    if (BattleStep != BattleStep.Roll) { reason = "Zar atma bitti."; return false; }
+                    if (Dice.AllHeld) { reason = "Tüm zarlar tutulu."; return false; }
+                }
+                if (e.Kind == CardEffectKind.PreventDamage)
+                {
+                    if (Pending == null || Pending.Outcome.Damage <= 0) { reason = "Engellenecek saldırı yok."; return false; }
+                    if (Pending.Outcome.Unblockable) { reason = "Bu saldırı savunulamaz."; return false; }
+                }
             }
             reason = null;
             return true;
@@ -216,7 +233,9 @@ namespace ZarDuello.Core
             switch (e.Kind)
             {
                 case CardEffectKind.NextAttackBonus:
-                    self.NextAttackBonus += e.Amount;
+                    // Bekleyen bir saldırı varsa (tepki penceresi) bonus doğrudan ona eklenir.
+                    if (self == Active && Pending != null && Pending.Outcome.Damage > 0) Pending.Outcome.Damage += e.Amount;
+                    else self.NextAttackBonus += e.Amount;
                     break;
                 case CardEffectKind.DirectDamage:
                     int dealt = foe.TakeDamage(e.Amount);
