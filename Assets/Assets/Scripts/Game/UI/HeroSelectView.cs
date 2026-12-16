@@ -80,6 +80,10 @@ namespace ZarDuello.Game
             string abilities = "";
             foreach (var a in hero.Abilities)
                 abilities += $"<b>{a.Name}</b> <color=#e0a060>({a.Requirement})</color>: {a.EffectText}\n";
+            if (hero.Defence != null)
+                abilities += $"<b>Savunma – {hero.Defence.Name}</b> <color=#80b0e0>({hero.Defence.Requirement})</color>: {hero.Defence.EffectText}\n";
+            if (hero.Dice != null)
+                abilities += $"<color=#c0c0c0>Zar: 1-3 {hero.Dice.Names[0]}, 4-5 {hero.Dice.Names[1]}, 6 {hero.Dice.Names[2]}</color>\n";
             var list = Ui.Text("Yetenekler", t, abilities.TrimEnd(), 22, new Color(0.9f, 0.9f, 0.9f), TextAnchor.UpperLeft);
             list.supportRichText = true;
             list.rectTransform.PlaceTopLeft(24, 304, CardW - 48, CardH - 304 - 100);

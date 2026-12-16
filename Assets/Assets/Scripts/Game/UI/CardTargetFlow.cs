@@ -52,7 +52,7 @@ namespace ZarDuello.Game
 
         // ------------------------------------------------------------- zarlar
 
-        private string DieLabel(int i) => $"{i + 1}. zar: {DiceFaceInfo.Name(Match.TargetDice[i])}";
+        private string DieLabel(int i) => $"{i + 1}. zar: {DiceFaceInfo.Name(Match.TargetDice[i], Match.TargetDiceOwner.Hero.Dice)}";
 
         private void AskDie()
         {
@@ -90,7 +90,7 @@ namespace ZarDuello.Game
             for (int f = 1; f <= 6; f++)
             {
                 var face = (DiceFace)f;
-                options.Add((DiceFaceInfo.Name(face), () => OnFace(face)));
+                options.Add((DiceFaceInfo.Name(face, Match.TargetDiceOwner.Hero.Dice), () => OnFace(face)));
             }
             Ask($"{_dice[_dice.Count - 1] + 1}. zar hangi yüze dönsün?", options);
         }
@@ -107,8 +107,8 @@ namespace ZarDuello.Game
         {
             int v = (int)Match.TargetDice[die];
             var options = new List<(string, Action)>();
-            if (v > 1) options.Add(($"-1 → {DiceFaceInfo.Name((DiceFace)(v - 1))}", () => Finish(new CardTarget { Dice = new[] { die }, Delta = -1 })));
-            if (v < 6) options.Add(($"+1 → {DiceFaceInfo.Name((DiceFace)(v + 1))}", () => Finish(new CardTarget { Dice = new[] { die }, Delta = 1 })));
+            if (v > 1) options.Add(($"-1 → {DiceFaceInfo.Name((DiceFace)(v - 1), Match.TargetDiceOwner.Hero.Dice)}", () => Finish(new CardTarget { Dice = new[] { die }, Delta = -1 })));
+            if (v < 6) options.Add(($"+1 → {DiceFaceInfo.Name((DiceFace)(v + 1), Match.TargetDiceOwner.Hero.Dice)}", () => Finish(new CardTarget { Dice = new[] { die }, Delta = 1 })));
             Ask($"{die + 1}. zar ({v}) ne olsun?", options);
         }
 
