@@ -18,6 +18,7 @@ namespace ZarDuello.Game
         private HudView _hud;
         private HandView _hand;
         private PlayerPanelView[] _panels;
+        private CardPileView[] _decks, _discards;
         private AudioSource _audio;
         private bool _dirty = true;
         private PlayerState _lastController;
@@ -56,15 +57,20 @@ namespace ZarDuello.Game
         private void BuildUi()
         {
             var canvas = Ui.CreateCanvas("HUD");
+            var table = Tray.transform.parent;
+            var cam = Camera.main;
             _panels = new PlayerPanelView[2];
-            // Üstte 2. oyuncu (rakip), altta 1. oyuncu.
-            _panels[1] = new PlayerPanelView(canvas.transform, _assets, Match.Players[1]);
-            _panels[1].Root.PlaceTopLeft(16, 16, PlayerPanelView.Width, PlayerPanelView.Width / 2);
-            _panels[0] = new PlayerPanelView(canvas.transform, _assets, Match.Players[0]);
-            _panels[0].Root.Anchor(new Vector2(0, 0), new Vector2(0, 0), new Vector2(16, 16), new Vector2(PlayerPanelView.Width, PlayerPanelView.Width / 2));
+            _decks = new CardPileView[2];
+            _discards = new CardPileView[2];
             for (int i = 0; i < 2; i++)
             {
                 int idx = i;
+                // Oyuncu panosu masanın üzerinde (yakın yarı 1. oyuncu, karşı yarı 2. oyuncu).
+                var board = BoardLayout.BuildBoard(table, _assets, i, cam);
+                _panels[i] = new PlayerPanelView(board, _assets, Match.Players[i]);
+                _panels[i].Root.Stretch();
+                _decks[i] = new CardPileView(table, _assets, BoardLayout.PileCenter(i, 0), "Deste", false, cam);
+                _discards[i] = new CardPileView(table, _assets, BoardLayout.PileCenter(i, 1), "Atılan", true, cam);
                 _panels[i].AbilityClicked += a => { if (IsHumanTurn(Match.Players[idx])) DoSelectAbility(a); };
             }
 
@@ -241,7 +247,13 @@ namespace ZarDuello.Game
         private void Refresh()
         {
             var m = Match;
-            for (int i = 0; i < 2; i++) _panels[i].Refresh(m, m.Players[i]);
+            for (int i = 0; i < 2; i++)
+            {
+                var p = m.Players[i];
+                _panels[i].Refresh(m, p);
+                _decks[i].Set(p.Deck.Count, null);
+                _discards[i].Set(p.Discard.Count, p.Discard.Count > 0 ? p.Discard[p.Discard.Count - 1] : null);
+            }
             _hand.Refresh(m, HandOwner);
             _hud.SetPhase(m.Phase);
 
