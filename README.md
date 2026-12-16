@@ -72,13 +72,33 @@ Hasar engelleyen kartları yalnızca saldırıya uğrayan oyuncu oynayabilir. Re
 (Main1, Main2, Battle, ResponseOwnTurn, ResponseFoeTurn); kart oynanamadığında arayüz nerede oynanabildiğini söyler.
 
 ## Kahramanlar
-Her kahramanın 6 yeteneği ve destesine eklenen 2 özel kartı var.
+Her kahramanın yetenekleri ve destesine eklenen 2 özel kartı var.
 
 | Kahraman | Tarz | Özel kartlar |
 |---|---|---|
 | Sınır Bekçisi | Dengeli / savunmacı: kalkan, şifa, her şeyden biraz | Bekçi Yemini, Sağlam Duruş |
-| Kızıl Akıncı | Saldırgan: Kılıç ve Şimşek ile yüksek hasar, savunması zayıf | Savaş Narası, Hücum Emri |
+| Kızıl Akıncı | Saldırgan, **kendi zarı** ile: savunma zarı atılamayan vuruşlar, art arda atak | Savaş Narası, Hücum Emri |
 | Bataklık Cadısı | Zehir ve sersemletme ile yıpratma (Kurukafa, Yıldız) | Zehir Kazanı, Kara Büyü |
+
+**Kahramana özel zar** (`HeroDice`): her sayının bir sembolü var: 1-2-3 → A, 4-5 → B, 6 → C. Zarın üstünde
+sayı da yazar; seriler sayıyla kontrol edilir (Küçük Seri = 4 sıralı sayı, Büyük Seri = 5 sıralı sayı).
+Kendi zarı olan kahramanın bir **savunma yeteneği** de olur: Defence'ta attığı 3 zarın sonucunu o belirler.
+Diğer kahramanlar şimdilik eski 6 yüzlü zarı (Kalkan 2 engel, Kılıç 1 yansıtma) kullanıyor.
+
+Kızıl Akıncı (zar: 1-3 Kılıç, 4-5 Kalp, 6 Şimşek):
+
+| Yetenek | Şart | Etki |
+|---|---|---|
+| Kanlı Kesik | 2 Kılıç + 2 Şimşek | 4 hasar; rakip savunma zarı atamaz (savunma kartı oynayabilir) |
+| Savaş Borusu | 3 Kılıç + 2 Şimşek | 3 zar atılır; en az biri 5 ya da 6 ise saldırıdan sonra yeni atak |
+| Yara Sarma | 3 / 4 / 5 Kalp | 3 / 4 / 6 can; 4 zar aynı sembolse kendi üzerindeki bir efekti kaldırır |
+| Akın | Küçük Seri | 7 hasar |
+| Kızıl Fırtına | Büyük Seri | 11 hasar |
+| Öfke Seli | 4 Şimşek | 5 hasar; savunma zarı atılamaz; yeni atak |
+| Kızıl Kıyamet | 5 Şimşek | 17 hasar; savunma zarı atılamaz |
+| Diriliş (savunma) | 3 zar | Her Kalp için 4 can |
+
+**Yeni atak**: saldırı (ve Defence) bitince aynı turda Battle baştan başlar, zarlar 3 atış hakkıyla yeniden atılır. Sınırı yoktur.
 
 ## Masa düzeni
 Masa ortadan altın çizgili bir şeritle ikiye ayrılır; zar tepsisi şeridin ortasındadır. Her oyuncunun kendi yarısında
