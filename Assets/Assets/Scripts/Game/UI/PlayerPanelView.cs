@@ -17,12 +17,18 @@ namespace ZarDuello.Game
 
         public RectTransform Root { get; }
         public event Action<int> AbilityClicked;
+        /// <summary>Pasif özellik kutusuna tıklandı (ör. büyücünün zar bükmesi).</summary>
+        public event Action PassiveClicked;
 
         private readonly Text _name, _hp, _energy, _deck, _discard, _bonus;
         private readonly Button[] _abilityButtons;
         private readonly Image[] _abilityBacks;
-        private readonly Text[] _statusCounts = new Text[3];
-        private readonly Image[] _statusDim = new Image[3];
+        // Durum daireleri: Zehir, Sersemletme, Kalkan ve büyücünün tokenleri (Koruma, Ateş, Büyü Çemberi).
+        private static readonly StatusType[] StatusOrder =
+            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
+        private readonly Text[] _statusCounts = new Text[6];
+        private readonly Image[] _statusDim = new Image[6];
+        private Image _passiveBack;
         private readonly Image _activeFrame;
         private readonly Image _hpFlash;
         private float _flashTime;
@@ -60,18 +66,34 @@ namespace ZarDuello.Game
             _hpFlash.raycastTarget = false;
             _energy = NumberBox(Root, 190, 845, 230, 85, new Color(0.3f, 0.85f, 0.95f));
 
-            // Yetenekler: 6 kutuda 3x2, daha fazlası (ve savunma yeteneği) varsa 4x2.
+            // Yetenekler iki satırda: önce saldırılar, sonra (varsa) pasif ve savunma yeteneği.
             var abilities = player.Hero.Abilities;
             var defence = player.Hero.Defence;
-            int boxes = abilities.Count + (defence != null ? 1 : 0);
-            int cols = boxes > 6 ? 4 : 3;
-            float pitch = cols == 4 ? 300 : 400, boxW = cols == 4 ? 280 : 360;
+            var passive = player.Hero.Passive;
+            int boxes = abilities.Count + (passive != null ? 1 : 0) + (defence != null ? 1 : 0);
+            int cols = Math.Max(3, (boxes + 1) / 2);
+            float pitch = 1200f / cols, boxW = cols == 3 ? 360 : pitch - 20;
             _abilityButtons = new Button[abilities.Count];
             _abilityBacks = new Image[abilities.Count];
             for (int i = 0; i < boxes; i++)
             {
                 int col = i % cols, row = i / cols;
                 float x = 490 + col * pitch, y = 50 + row * 330;
+                if (i == abilities.Count && passive != null)
+                {
+                    // Pasif özellik: bir yetenek kutusunu doldurur; tıklanınca kullanılır.
+                    _passiveBack = Ui.Image("Pasif", Root, new Color(0.86f, 0.8f, 0.95f));
+                    Place(_passiveBack.rectTransform, x, y, boxW, 290);
+                    var pbtn = _passiveBack.gameObject.AddComponent<Button>();
+                    pbtn.transition = Selectable.Transition.None;
+                    pbtn.onClick.AddListener(() => PassiveClicked?.Invoke());
+                    var pt = Ui.Text("Ad", _passiveBack.transform, $"PASİF\n{passive.Name}", 22, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    pt.rectTransform.PlaceTopLeft(4, 4, 192, 60);
+                    var pfx = Ui.Text("Etki", _passiveBack.transform, passive.Text, 18, Ui.Ink);
+                    pfx.rectTransform.PlaceTopLeft(6, 70, 188, 86);
+                    ScaleChildren(_passiveBack.rectTransform, boxW * S, 290 * S, 200, 160);
+                    continue;
+                }
                 if (i >= abilities.Count)
                 {
                     // Savunma yeteneği: tıklanmaz, Defence'ta savunma zarlarını bu belirler.
@@ -106,10 +128,17 @@ namespace ZarDuello.Game
                 ScaleChildren(back.rectTransform, boxW * S, 290 * S, 200, 160);
             }
 
-            // Durum efektleri: ilk üç daire Zehir, Sersemletme, Kalkan.
-            float[] cx = { 615, 800, 985 };
-            for (int i = 0; i < 3; i++)
+            // Durum efektleri: ilk üç daire Zehir, Sersemletme, Kalkan; sonraki üçü tokenler.
+            float[] cx = { 615, 800, 985, 1170, 1355, 1540 };
+            for (int i = 0; i < StatusOrder.Length; i++)
             {
+                if (i >= 3)
+                {
+                    // Token dairelerinin baskılı ikonu yok: adı yazılır.
+                    var label = Ui.Text("Token", Root, MatchController.StatusName(StatusOrder[i]), 22, new Color(0.95f, 0.85f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                    Place(label.rectTransform, cx[i] - 72, 830, 144, 60);
+                    label.raycastTarget = false;
+                }
                 var dim = Ui.Image("Soluk", Root, new Color(0.08f, 0.07f, 0.1f, 0.7f));
                 Place(dim.rectTransform, cx[i] - 72, 803, 144, 144);
                 dim.raycastTarget = false;
@@ -168,13 +197,15 @@ namespace ZarDuello.Game
             if (p.BonusRollsThisTurn > 0) bonus += $"Ek atış +{p.BonusRollsThisTurn}";
             _bonus.text = bonus;
 
-            var types = new[] { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan };
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < StatusOrder.Length; i++)
             {
-                int n = p.Status(types[i]);
+                int n = p.Status(StatusOrder[i]);
                 _statusCounts[i].text = n > 0 ? n.ToString() : "";
                 _statusDim[i].enabled = n == 0;
             }
+
+            if (_passiveBack != null)
+                _passiveBack.color = match.CanNudgeDice(p) ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f);
 
             bool isActive = match.Active == p && match.Phase != Phase.GameOver;
             _activeFrame.color = isActive ? new Color(1f, 0.85f, 0.3f, 0.85f) : new Color(0, 0, 0, 0);

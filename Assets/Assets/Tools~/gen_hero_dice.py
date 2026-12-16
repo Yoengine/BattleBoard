@@ -1,5 +1,5 @@
 """Kahramana özel zar atlasları (3x2, her yüz 512px). Kullanım: python gen_hero_dice.py <Assets/Assets klasörü>
-Her yüzde sayı (seriler için) ve sayının sembolü: 1-2-3 → A, 4-5 → B, 6 → C."""
+Her yüzde sayı (seriler için) ve sayının sembolü; hangi sayının hangi sembol olduğu kahramanın dizilimine bağlı."""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
 
@@ -20,16 +20,46 @@ def bolt(d, cx, cy, r, col):
     d.polygon([(cx + r*.2, cy - r), (cx - r*.6, cy + r*.1), (cx - r*.05, cy + r*.1),
                (cx - r*.25, cy + r), (cx + r*.6, cy - r*.15), (cx + r*.05, cy - r*.15)], fill=col)
 
-# kahraman id → (A, B, C) sembol çizimleri ve renkleri
+def flame(d, cx, cy, r, col):
+    d.polygon([(cx, cy - r), (cx + r*.55, cy - r*.1), (cx + r*.6, cy + r*.45), (cx, cy + r*.9),
+               (cx - r*.6, cy + r*.45), (cx - r*.55, cy - r*.1), (cx - r*.15, cy - r*.45)], fill=col)
+    d.ellipse([cx - r*.3, cy + r*.1, cx + r*.3, cy + r*.75], fill=(255, 220, 120, 255))
+
+def circle(d, cx, cy, r, col):
+    # Büyü çemberi: iki halka ve dört nokta.
+    R = r * .85
+    d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=col, width=int(r*.12))
+    d.ellipse([cx - R*.5, cy - R*.5, cx + R*.5, cy + R*.5], outline=col, width=int(r*.1))
+    for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+        px, py = cx + dx * R*.75, cy + dy * R*.75
+        d.ellipse([px - r*.1, py - r*.1, px + r*.1, py + r*.1], fill=col)
+
+def shield(d, cx, cy, r, col):
+    d.polygon([(cx - r*.75, cy - r*.8), (cx + r*.75, cy - r*.8), (cx + r*.7, cy + r*.1),
+               (cx, cy + r), (cx - r*.7, cy + r*.1)], fill=col)
+
+def magic_shield(d, cx, cy, r, col):
+    # Mor büyü kalkanı: kalkan, içinde açık renkli bir rün halkası.
+    shield(d, cx, cy, r, col)
+    d.ellipse([cx - r*.32, cy - r*.42, cx + r*.32, cy + r*.22], outline=(225, 200, 255, 255), width=int(r*.09))
+    d.ellipse([cx - r*.08, cy - r*.18, cx + r*.08, cy - r*.02], fill=(225, 200, 255, 255))
+
+def book(d, cx, cy, r, col):
+    d.polygon([(cx - r, cy - r*.6), (cx, cy - r*.4), (cx, cy + r*.8), (cx - r, cy + r*.6)], fill=col)
+    d.polygon([(cx + r, cy - r*.6), (cx, cy - r*.4), (cx, cy + r*.8), (cx + r, cy + r*.6)], fill=col)
+    d.line([(cx, cy - r*.4), (cx, cy + r*.8)], fill=(250, 246, 236, 255), width=int(r*.08))
+
+# kahraman id → (dizilim, sembol çizimleri ve renkleri: a, b, c, d)
 HEROES = {
-    "kizil_akinci": [(sword, (200, 60, 60)), (heart, (220, 80, 120)), (bolt, (240, 170, 30))],
+    "kizil_akinci": ("aaabbc", [(sword, (200, 60, 60)), (heart, (220, 80, 120)), (bolt, (240, 170, 30))]),
+    "bataklik_cadisi": ("aabbcd", [(flame, (225, 90, 30)), (circle, (30, 140, 140)), (magic_shield, (120, 60, 190)), (book, (110, 75, 45))]),
 }
 
-for hero, syms in HEROES.items():
+for hero, (layout, syms) in HEROES.items():
     atlas = Image.new("RGBA", (1536, 1024), (245, 240, 230, 255)); d = ImageDraw.Draw(atlas)
     for i in range(6):
         v = i + 1
-        draw, col = syms[0] if v <= 3 else syms[1] if v <= 5 else syms[2]
+        draw, col = syms[ord(layout[i]) - ord("a")]
         x, y = (i % 3) * 512, (i // 3) * 512
         d.rounded_rectangle([x + 16, y + 16, x + 496, y + 496], 60, fill=(250, 246, 236), outline=(180, 170, 150), width=8)
         draw(d, x + 256, y + 290, 140, col + (255,))
