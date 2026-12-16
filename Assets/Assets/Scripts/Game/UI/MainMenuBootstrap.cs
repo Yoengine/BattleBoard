@@ -12,6 +12,7 @@ namespace ZarDuello.Game
         private Camera _cam;
         private InputField _p1, _p2;
         private GameObject _rules;
+        private HeroSelectView _heroSelect;
         private float _angle;
 
         private void Awake()
@@ -62,6 +63,7 @@ namespace ZarDuello.Game
             quit.GetComponent<RectTransform>().PlaceTopLeft(40, 445, 540, 60);
 
             BuildRules(canvas);
+            _heroSelect = new HeroSelectView(canvas, null);
         }
 
         private static InputField NameField(Transform parent, string label, string value, float y)
@@ -123,12 +125,19 @@ namespace ZarDuello.Game
 
         private void ToggleRules() => _rules.SetActive(!_rules.activeSelf);
 
+        /// <summary>Mod seçilince önce kahraman seçim ekranı açılır; seçim bitince oyun sahnesi yüklenir.</summary>
         private void StartGame(GameMode mode)
         {
             GameSession.Mode = mode;
             GameSession.Player1Name = Clean(_p1.text, "Oyuncu 1");
             GameSession.Player2Name = Clean(_p2.text, "Oyuncu 2");
-            SceneManager.LoadScene(GameSession.GameScene);
+            string second = mode == GameMode.VsComputer ? "Bilgisayar" : GameSession.Player2Name;
+            _heroSelect.Show(mode, GameSession.Player1Name, second, (h1, h2) =>
+            {
+                GameSession.Player1Hero = h1;
+                GameSession.Player2Hero = h2;
+                SceneManager.LoadScene(GameSession.GameScene);
+            });
         }
 
         private static string Clean(string s, string fallback) => string.IsNullOrWhiteSpace(s) ? fallback : s.Trim();
