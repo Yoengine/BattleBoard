@@ -16,10 +16,12 @@ namespace ZarDuello.Game
         public RectTransform Root { get; }
         public event Action<int> PlayClicked;
         public event Action<int> SacrificeClicked;
+        public event Action UndoClicked;
 
         private readonly GameAssets _assets;
         private readonly Text _title;
         private readonly RectTransform _row;
+        private readonly Button _undo;
         private readonly List<GameObject> _widgets = new List<GameObject>();
 
         public HandView(Transform parent, GameAssets assets)
@@ -28,7 +30,10 @@ namespace ZarDuello.Game
             Root = Ui.Rect("El", parent);
             Root.Anchor(new Vector2(0, 0), new Vector2(0, 0), new Vector2(676, 8), new Vector2(1228, CardH + 92));
             _title = Ui.Text("Başlık", Root, "", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _title.rectTransform.PlaceTopLeft(8, 0, 1200, 30);
+            _title.rectTransform.PlaceTopLeft(8, 0, 1000, 30);
+            // Son fedayı geri alma düğmesi (yalnızca geri alınabilecek feda varken görünür).
+            _undo = Ui.Button("Geri Al", Root, "Geri Al", () => UndoClicked?.Invoke(), 18);
+            _undo.GetComponent<RectTransform>().PlaceTopLeft(1030, -2, 190, 32);
             _row = Ui.Rect("Kartlar", Root);
             _row.PlaceTopLeft(0, 32, 1240, CardH + 60);
         }
@@ -40,6 +45,11 @@ namespace ZarDuello.Game
 
             bool canAct = match.CanSacrifice(owner);
             _title.text = $"{owner.Name} — Eldeki kartlar ({owner.Hand.Count})   |   Feda et: +1 enerji";
+            int undoable = match.UndoableSacrifices(owner);
+            _undo.gameObject.SetActive(undoable > 0);
+            _undo.interactable = match.CanUndoSacrifice(owner);
+            _undo.SetLabel(undoable > 1 ? $"Feda Geri Al ({undoable})" : "Fedayı Geri Al");
+
             int n = owner.Hand.Count;
             float spacing = n <= 1 ? 0 : Mathf.Min(CardW + 12, (1220 - CardW) / (n - 1));
             for (int i = 0; i < n; i++)

@@ -329,6 +329,7 @@ namespace ZarDuello.Core
         private void SetPhase(Phase p)
         {
             Phase = p;
+            OnPhaseChangedPartial(); // aşama değişince feda geri alma hakkı biter
             PhaseChanged?.Invoke(p);
             RaiseChanged();
         }
@@ -344,6 +345,7 @@ namespace ZarDuello.Core
         partial void OnMatchStartPartial();
         partial void OnIncomePartial(PlayerState player);
         partial void OnTurnEndPartial(PlayerState player);
+        partial void OnPhaseChangedPartial();
 
         private void OnMatchStart() => OnMatchStartPartial();
         private void OnIncome(PlayerState p) => OnIncomePartial(p);

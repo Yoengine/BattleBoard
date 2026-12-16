@@ -118,6 +118,7 @@ namespace ZarDuello.Core
             if (!CanPlay(p, card, out var reason)) { Log(reason); return false; }
 
             p.SpendEnergy(card.Cost);
+            if (card.Cost > 0) ForgetSacrifices(p); // enerji harcandı: fedalar kesinleşti
             p.Hand.RemoveAt(handIndex);
             p.Discard.Add(card);
             Log($"{p.Name} oynadı: {card.Name}");
@@ -138,10 +139,70 @@ namespace ZarDuello.Core
             p.Hand.RemoveAt(handIndex);
             p.Discard.Add(card);
             p.GainEnergy(EnergyPerSacrifice);
+            _sacrifices.Add(new SacrificeRecord(p, card, handIndex));
             Log($"{p.Name} {card.Name} kartını feda etti (+{EnergyPerSacrifice} enerji).");
             CardSacrificed?.Invoke(p, card);
             return true;
         }
+
+        // ---------------------------------------------------------- feda geri alma
+
+        /// <summary>Geri alınabilir bir feda: kim, hangi kart, elde hangi sıradaydı.</summary>
+        private readonly struct SacrificeRecord
+        {
+            public readonly PlayerState Player;
+            public readonly CardDef Card;
+            public readonly int HandIndex;
+            public SacrificeRecord(PlayerState p, CardDef c, int i) { Player = p; Card = c; HandIndex = i; }
+        }
+
+        /// <summary>
+        /// Bu aşamada yapılan fedalar (yığın: son eklenen en üstte).
+        /// Aşama değişince ya da oyuncu enerji harcayınca boşaltılır, yani geri alma hakkı biter.
+        /// </summary>
+        private readonly System.Collections.Generic.List<SacrificeRecord> _sacrifices =
+            new System.Collections.Generic.List<SacrificeRecord>();
+
+        public event Action<PlayerState, CardDef> SacrificeUndone;
+
+        /// <summary>Geri alınabilecek feda sayısı (bu oyuncu için).</summary>
+        public int UndoableSacrifices(PlayerState p)
+        {
+            int n = 0;
+            foreach (var s in _sacrifices) if (s.Player == p) n++;
+            return n;
+        }
+
+        /// <summary>Oyuncunun son fedası şu an geri alınabilir mi?</summary>
+        public bool CanUndoSacrifice(PlayerState p)
+        {
+            if (_sacrifices.Count == 0 || !CanSacrifice(p)) return false;
+            var top = _sacrifices[_sacrifices.Count - 1];
+            return top.Player == p
+                && p.Energy >= EnergyPerSacrifice          // kazanılan enerji hâlâ duruyor
+                && p.Discard.Contains(top.Card);            // kart atılanlar yığınında (karıştırılmamış)
+        }
+
+        /// <summary>Son fedayı geri alır: kart ele döner, kazanılan enerji geri düşer.</summary>
+        public bool UndoSacrifice(PlayerState p)
+        {
+            if (!CanUndoSacrifice(p)) return false;
+            var top = _sacrifices[_sacrifices.Count - 1];
+            _sacrifices.RemoveAt(_sacrifices.Count - 1);
+
+            p.Discard.RemoveAt(p.Discard.LastIndexOf(top.Card));
+            // Kartı eski yerine koy (el o arada değiştiyse sona ekle).
+            p.Hand.Insert(Math.Min(top.HandIndex, p.Hand.Count), top.Card);
+            p.SpendEnergy(EnergyPerSacrifice);
+            Log($"{p.Name} {top.Card.Name} fedasını geri aldı (-{EnergyPerSacrifice} enerji).");
+            SacrificeUndone?.Invoke(p, top.Card);
+            return true;
+        }
+
+        /// <summary>Oyuncu enerji harcadığında onun fedaları artık geri alınamaz.</summary>
+        private void ForgetSacrifices(PlayerState p) => _sacrifices.RemoveAll(s => s.Player == p);
+
+        partial void OnPhaseChangedPartial() => _sacrifices.Clear();
 
         private void ApplyEffect(PlayerState self, PlayerState foe, CardEffect e)
         {
