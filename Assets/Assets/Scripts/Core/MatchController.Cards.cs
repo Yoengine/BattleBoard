@@ -153,10 +153,10 @@ namespace ZarDuello.Core
 
             p.SpendEnergy(card.Cost);
             ForgetSacrifices(p); // fedalar kesinleşti
-            DiscardLeftoverEnergy(p);
             p.Hand.RemoveAt(handIndex);
             p.Discard.Add(card);
             Log($"{p.Name} oynadı: {card.Name}");
+            DiscardLeftoverEnergy(p); // enerji kalıcı değil: artan kısım yok olur
             CardPlayed?.Invoke(p, card);
 
             var foe = Players[1 - p.Index];

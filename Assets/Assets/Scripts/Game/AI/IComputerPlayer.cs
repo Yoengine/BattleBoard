@@ -42,7 +42,7 @@ namespace ZarDuello.Game
             bool ok;
             switch (a.Type)
             {
-                case AiBrain.ActionType.PlayCard: ok = _director.DoPlayCard(Player.Index, a.Index); break;
+                case AiBrain.ActionType.PlayCard: ok = _director.DoPlayCard(Player.Index, a.Index, a.Target); break;
                 case AiBrain.ActionType.Sacrifice: ok = _director.DoSacrifice(Player.Index, a.Index); break;
                 case AiBrain.ActionType.GoToBattle: ok = _director.DoGoToBattle(); break;
                 case AiBrain.ActionType.Roll: ok = _director.DoRoll(); break;
