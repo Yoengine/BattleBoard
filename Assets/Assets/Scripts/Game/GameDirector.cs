@@ -108,9 +108,9 @@ namespace ZarDuello.Game
 
         // ------------------------------------------------------------- eylemler
 
-        public bool DoGoToRoll()
+        public bool DoGoToBattle()
         {
-            if (Busy || !Match.GoToRoll()) return false;
+            if (Busy || !Match.GoToBattle()) return false;
             Tray.SetActiveCount(DiceSet.DefaultDiceCount);
             Tray.ClearHeld();
             Tray.ArrangeImmediate();
@@ -153,6 +153,9 @@ namespace ZarDuello.Game
 
         public bool DoEndTurn() => !Busy && Match.EndTurn();
 
+        /// <summary>Tepki penceresinde söz sahibi kart oynamıyor.</summary>
+        public bool DoPass() => !Busy && Match.InResponse && Match.Pass(Match.Controller);
+
         public bool DoPlayCard(int playerIndex, int handIndex)
         {
             if (Busy) return false;
@@ -170,18 +173,21 @@ namespace ZarDuello.Game
 
         private void OnDieClicked(int die)
         {
-            if (Match.Phase == Phase.Roll && IsHumanControl()) DoToggleHold(die);
+            if (Match.Phase == Phase.Battle && Match.BattleStep == BattleStep.Roll && IsHumanControl()) DoToggleHold(die);
         }
 
         private void OnPrimary()
         {
             if (!IsHumanControl()) return;
+            if (Match.InResponse) { DoPass(); return; }
             switch (Match.Phase)
             {
-                case Phase.Main1: DoGoToRoll(); break;
-                case Phase.Roll: DoRoll(); break;
-                case Phase.Attack: DoSkipAttack(); break;
-                case Phase.Defense: DoDefenseRoll(); break;
+                case Phase.Main1: DoGoToBattle(); break;
+                case Phase.Battle:
+                    if (Match.BattleStep == BattleStep.Roll) DoRoll();
+                    else if (Match.BattleStep == BattleStep.Ability) DoSkipAttack();
+                    break;
+                case Phase.Defence: DoDefenseRoll(); break;
                 case Phase.Main2: DoEndTurn(); break;
             }
         }
@@ -189,7 +195,24 @@ namespace ZarDuello.Game
         private void OnSecondary()
         {
             if (!IsHumanControl()) return;
-            if (Match.Phase == Phase.Roll) DoGoToAttack();
+            if (Match.InResponse) { OnPlayCardButton(); return; }
+            if (Match.Phase == Phase.Battle && Match.BattleStep == BattleStep.Roll) DoGoToAttack();
+        }
+
+        /// <summary>Tepki penceresindeki "Kart Oyna": tek oynanabilir kart varsa onu oynar, yoksa seçtirir.</summary>
+        private void OnPlayCardButton()
+        {
+            var p = Match.Controller;
+            var playable = PlayableCards(p);
+            if (playable.Count == 1) DoPlayCard(p.Index, playable[0]);
+            else _hud.Toast("Oynayacağın kartın altındaki \"Oyna\" düğmesine bas.", Ui.Gold);
+        }
+
+        private System.Collections.Generic.List<int> PlayableCards(PlayerState p)
+        {
+            var list = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < p.Hand.Count; i++) if (Match.CanPlay(p, p.Hand[i])) list.Add(i);
+            return list;
         }
 
         private void OnDamaged(PlayerState p, int amount)
@@ -239,7 +262,7 @@ namespace ZarDuello.Game
             bool first = _lastController == null;
             _lastController = c;
             if (_ai != null || first && GameSession.Mode != GameMode.Hotseat) return;
-            string why = Match.Phase == Phase.Defense ? "Savunma sırası" : "Sıra";
+            string why = Match.InResponse ? "Tepki sırası" : Match.Phase == Phase.Defence ? "Savunma sırası" : "Sıra";
             _hud.ShowOverlay($"{why}: {c.Name}", "Kartlarını rakibin görmesin.\nHazır olunca devam et.", "Hazırım",
                 () => { _hud.HideOverlay(); _dirty = true; });
         }
@@ -257,48 +280,71 @@ namespace ZarDuello.Game
             _hand.Refresh(m, HandOwner);
             _hud.SetPhase(m.Phase);
 
-            var a = m.Active;
             bool ai = IsAi(m.Controller) && m.Phase != Phase.GameOver;
-            string who = m.Phase == Phase.Defense ? m.Opponent.Name : a.Name;
-            _hud.SetBanner($"Tur {m.TurnNumber} — {who} — {PhaseInfo.Name(m.Phase)}", Hint(m, ai));
+            // Ör. "Tur 3 — Battle — Tepki: Oyuncu 2"
+            string who = m.Phase == Phase.GameOver ? "" : $" — {(m.InResponse ? "Tepki" : "Sıra")}: {m.Controller.Name}";
+            _hud.SetBanner($"Tur {m.TurnNumber} — {PhaseInfo.Name(m.Phase)}{who}", Hint(m, ai));
 
-            if (m.Dice.HasRolled && (m.Phase == Phase.Roll || m.Phase == Phase.Attack))
+            bool battleDice = m.Phase == Phase.Battle && m.BattleStep != BattleStep.Response && m.Dice.HasRolled;
+            if (battleDice)
             {
                 var r = m.CurrentResult;
                 _hud.SetCombo($"Zarlar: {MatchController.FacesText(m.Dice.Values)}\nEn iyi: {r.BestComboName}");
             }
-            else if (m.Phase == Phase.Defense && m.Pending != null)
-                _hud.SetCombo($"Gelen saldırı: {m.Pending.Ability.Name}\n{m.Pending.Outcome.Damage} hasar (+{m.Pending.ExtraBlock} engel)");
+            else if (m.Phase == Phase.Battle && m.Pending != null)
+                _hud.SetCombo($"Bekleyen yetenek: {m.Pending.Ability.Name}\n{OutcomeText(m.Pending.Outcome)}");
+            else if (m.Phase == Phase.Defence && m.Pending != null)
+                _hud.SetCombo($"Gelen saldırı: {m.Pending.Ability.Name} ({m.Pending.Outcome.Damage} hasar)\n" +
+                    (m.Pending.DefenceRolled ? $"Engel: {m.TotalBlock}, yansıtma: {m.Pending.Reflect}" : $"Kart engeli: +{m.Pending.ExtraBlock}"));
             else _hud.SetCombo("");
 
             if (ai) { _hud.SetButtons("Bilgisayar düşünüyor…", false, null, false); return; }
             bool free = !Tray.Busy;
+            if (m.InResponse)
+            {
+                _hud.SetButtons("Pas", free, "Kart Oyna", free && PlayableCards(m.Controller).Count > 0);
+                return;
+            }
             switch (m.Phase)
             {
-                case Phase.Main1: _hud.SetButtons("Zar Aşamasına Geç", free, null, false); break;
-                case Phase.Roll:
+                case Phase.Main1: _hud.SetButtons("Battle'a Geç", free, null, false); break;
+                case Phase.Battle when m.BattleStep == BattleStep.Roll:
                     _hud.SetButtons($"Zar At ({m.Dice.RollsLeft} hak)", free && m.Dice.CanRoll,
-                        "Saldırıya Geç", free && m.Dice.HasRolled);
+                        "Yetenek Seç", free && m.Dice.HasRolled);
                     break;
-                case Phase.Attack: _hud.SetButtons("Saldırma (pas geç)", free, null, false); break;
-                case Phase.Defense: _hud.SetButtons("Savunma Zarı At", free, null, false); break;
+                case Phase.Battle when m.BattleStep == BattleStep.Ability:
+                    _hud.SetButtons("Yetenek Kullanma", free, null, false); break;
+                case Phase.Defence: _hud.SetButtons("Savunma Zarı At", free, null, false); break;
                 case Phase.Main2: _hud.SetButtons("Turu Bitir", free, null, false); break;
                 default: _hud.SetButtons(null, false, null, false); break;
             }
         }
 
+        private static string OutcomeText(AbilityOutcome o)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (o.Damage > 0) parts.Add($"{o.Damage} hasar");
+            if (o.Poison > 0) parts.Add($"{o.Poison} Zehir");
+            if (o.Stun > 0) parts.Add("Sersemletme");
+            if (o.Heal > 0) parts.Add($"{o.Heal} can");
+            if (o.Shield > 0) parts.Add($"{o.Shield} Kalkan");
+            if (o.Unblockable) parts.Add("savunulamaz");
+            return string.Join(", ", parts);
+        }
+
         private static string Hint(MatchController m, bool ai)
         {
-            if (ai) return "Rakip hamlesini yapıyor.";
+            if (ai) return m.InResponse ? "Rakip tepki vermeyi düşünüyor." : "Rakip hamlesini yapıyor.";
+            if (m.InResponse) return "Kart oynamak istiyor musun? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
             switch (m.Phase)
             {
-                case Phase.Main1: return "Kart oyna ya da enerji için kart feda et.";
-                case Phase.Roll: return m.Dice.HasRolled ? "Tutmak istediğin zarlara tıkla, sonra yeniden at." : "Zarları at.";
-                case Phase.Attack:
-                    return m.AvailableAbilities().Count > 0 ? "Panelinde parlayan bir yeteneğe tıkla." : "Uygun yetenek yok: pas geç.";
-                case Phase.Defense: return "Savunma kartı oynayabilir, sonra savunma zarı atabilirsin.";
-                case Phase.Main2: return "Kart oynayabilir ya da turu bitirebilirsin.";
-                case Phase.GameOver: return "";
+                case Phase.Main1: return "Main 1 kartı oyna ya da enerji için kart feda et.";
+                case Phase.Battle when m.BattleStep == BattleStep.Roll:
+                    return m.Dice.HasRolled ? "Tutmak istediğin zarlara tıkla, yeniden at ya da yetenek seç." : "Zarları at.";
+                case Phase.Battle:
+                    return m.AvailableAbilities().Count > 0 ? "Panelinde parlayan bir yeteneğe tıkla." : "Uygun yetenek yok: yetenek kullanma.";
+                case Phase.Defence: return "Savunma zarını at. Ardından tepki penceresi açılır.";
+                case Phase.Main2: return "Main 2 kartı oynayabilir ya da turu bitirebilirsin.";
                 default: return "";
             }
         }

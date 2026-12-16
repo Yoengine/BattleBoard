@@ -46,7 +46,11 @@ namespace ZarDuello.Game
             _widgets.Clear();
 
             bool canAct = match.CanSacrifice(owner);
-            _title.text = $"{owner.Name}: eldeki kartlar ({owner.Hand.Count})  |  Feda: +1 enerji";
+            // Tepki penceresinde söz bu oyuncudaysa soru başlıkta sorulur ve oynanabilir kartlar parlar.
+            bool asked = match.InResponse && match.Window.Holder == owner.Index;
+            _title.text = asked
+                ? $"{owner.Name}: Kart oynamak istiyor musun? ({owner.Hand.Count} kart)"
+                : $"{owner.Name}: eldeki kartlar ({owner.Hand.Count})  |  Feda: +1 enerji";
             int undoable = match.UndoableSacrifices(owner);
             _undo.gameObject.SetActive(undoable > 0);
             _undo.interactable = match.CanUndoSacrifice(owner);
@@ -59,12 +63,12 @@ namespace ZarDuello.Game
             for (int i = 0; i < n; i++)
             {
                 var card = owner.Hand[i];
-                bool playable = match.CanPlay(owner, card, out string reason);
-                _widgets.Add(BuildCard(i, card, i * spacing, k, playable, canAct, reason));
+                bool playable = match.CanPlay(owner, card);
+                _widgets.Add(BuildCard(i, card, i * spacing, k, playable, canAct, asked && playable));
             }
         }
 
-        private GameObject BuildCard(int index, CardDef card, float x, float scale, bool playable, bool canSacrifice, string reason)
+        private GameObject BuildCard(int index, CardDef card, float x, float scale, bool playable, bool canSacrifice, bool highlight)
         {
             var holder = Ui.Rect($"Kart {index}", _row);
             // Küçülen kartlar alta hizalı kalsın.
@@ -75,6 +79,14 @@ namespace ZarDuello.Game
             visual.localScale = new Vector3(CardScale, CardScale, 1);
             visual.PlaceTopLeft(0, 0, 750, 1050);
             visual.localScale = new Vector3(CardScale, CardScale, 1);
+            if (highlight)
+            {
+                // Tepki olarak oynanabilecek kart: altın çerçeve.
+                var glow = Ui.Image("Parlama", holder, Ui.Gold);
+                glow.rectTransform.PlaceTopLeft(-5, -5, CardW + 10, CardH + 10);
+                glow.rectTransform.SetAsFirstSibling(); // kartın arkasında kalsın
+                glow.raycastTarget = false;
+            }
             if (!playable)
             {
                 var dim = Ui.Image("Soluk", holder, new Color(0, 0, 0, 0.35f));
