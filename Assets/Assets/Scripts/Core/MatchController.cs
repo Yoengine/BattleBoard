@@ -70,6 +70,7 @@ namespace ZarDuello.Core
         public bool DefenceRolled;  // savunma zarı atıldı mı
         public int DiceBlock;       // savunma zarlarındaki Kalkanlardan gelen engel
         public int Reflect;         // savunma zarlarındaki Kılıçlardan gelen yansıtma
+        public int DefenceHeal;     // kahramana özel savunmadan gelen can
         public bool BlockPoison;    // Koruyucu Muska: bu saldırının Zehiri verilmez
         public bool BlockStun;      // Koruyucu Muska: bu saldırının Sersemletmesi verilmez
 
@@ -103,8 +104,6 @@ namespace ZarDuello.Core
         public int TurnNumber { get; private set; }
         /// <summary>Bu turda başlatılan ek atak sayısı (ör. "tekrar atak fazı başlar" yetenekleri).</summary>
         public int ExtraAttacksThisTurn { get; private set; }
-        /// <summary>Bir turda en fazla kaç ek atak başlayabilir (sonsuz döngüyü önler).</summary>
-        public const int MaxExtraAttacksPerTurn = 1;
         public DiceSet Dice { get; } = new DiceSet();
         public DiceSet DefenseDice { get; } = new DiceSet(DefenseDiceCount);
         public PendingAttack Pending { get; private set; }
@@ -243,7 +242,7 @@ namespace ZarDuello.Core
             if (!Dice.ApplyRoll(indices, faces)) return false;
             var r = CurrentResult;
             string combo = r.BestComboName == "-" ? "" : $" ({r.BestComboName})";
-            Log($"{Active.Name} attı: {FacesText(Dice.Values)}{combo}. Kalan atış: {Dice.RollsLeft}");
+            Log($"{Active.Name} attı: {FacesText(Dice.Values, Active.Hero.Dice)}{combo}. Kalan atış: {Dice.RollsLeft}");
             return true;
         }
 
@@ -341,6 +340,16 @@ namespace ZarDuello.Core
                 Active.AddStatus(StatusType.Kalkan, outcome.Shield);
                 Log($"{Active.Name} {outcome.Shield} Kalkan kazandı.");
             }
+            if (outcome.RemoveOwnStatus) RemoveWorstStatus(Active);
+            if (outcome.ExtraAttackRollDice > 0)
+            {
+                // Ör. Savaş Borusu: zarlar atılır, şart sağlanırsa saldırıdan sonra yeni atak başlar.
+                var faces = new DiceFace[outcome.ExtraAttackRollDice];
+                for (int i = 0; i < faces.Length; i++) faces[i] = (DiceFace)Rng.Range(1, 7);
+                bool ok = outcome.ExtraAttackCheck == null || outcome.ExtraAttackCheck(faces);
+                Log($"{ability.Name}: {FacesText(faces, Active.Hero.Dice)} → " + (ok ? "yeniden atak kazanıldı!" : "yeniden atak yok."));
+                if (ok) { outcome.ExtraAttack = true; Pending.Outcome = outcome; }
+            }
 
             // Rakibi hedeflemeyen yetenek: Defence atlanır.
             if (!outcome.TargetsOpponent)
@@ -389,7 +398,8 @@ namespace ZarDuello.Core
             if (!DefenseDice.ApplyRoll(indices, faces)) return false;
             Pending.DefenceRolled = true;
             ScoreDefenceDice();
-            Log($"{Opponent.Name} savunma zarı: {FacesText(DefenseDice.Values)} → {Pending.DiceBlock} engel, {Pending.Reflect} geri yansıtma.");
+            Log($"{Opponent.Name} savunma zarı: {FacesText(DefenseDice.Values, Opponent.Hero.Dice)} → {Pending.DiceBlock} engel, {Pending.Reflect} geri yansıtma"
+                + (Pending.DefenceHeal > 0 ? $", {Pending.DefenceHeal} can." : "."));
 
             DefenceStep = DefenceStep.Response;
             OpenWindow(ResponseKind.Defence);
@@ -408,9 +418,35 @@ namespace ZarDuello.Core
         /// <summary>Savunma zarlarından engel ve yansıtmayı hesaplar.</summary>
         private void ScoreDefenceDice()
         {
-            var r = new DiceResult(DefenseDice.Values);
-            Pending.DiceBlock = r.Count(DiceFace.Kalkan) * BlockPerShieldFace;
-            Pending.Reflect = r.Count(DiceFace.Kilic) * ReflectPerSwordFace;
+            var o = ScoreDefence(Opponent.Hero, DefenseDice.Values);
+            Pending.DiceBlock = o.Block;
+            Pending.Reflect = o.Reflect;
+            Pending.DefenceHeal = o.Heal;
+        }
+
+        /// <summary>
+        /// Savunma zarlarının sonucu: kahramanın kendi savunma yeteneği varsa o,
+        /// yoksa her Kalkan 2 engel, her Kılıç 1 yansıtma.
+        /// </summary>
+        public static DefenceOutcome ScoreDefence(HeroDef hero, IReadOnlyList<DiceFace> faces)
+        {
+            var r = new DiceResult(faces);
+            if (hero?.Defence != null) return hero.Defence.Resolve(r);
+            return new DefenceOutcome
+            {
+                Block = r.Count(DiceFace.Kalkan) * BlockPerShieldFace,
+                Reflect = r.Count(DiceFace.Kilic) * ReflectPerSwordFace,
+            };
+        }
+
+        /// <summary>Oyuncunun üzerindeki en ağır olumsuz efekti (Zehir ya da Sersemletme) kaldırır.</summary>
+        private void RemoveWorstStatus(PlayerState p)
+        {
+            int z = p.Status(StatusType.Zehir), s = p.Status(StatusType.Sersemletme);
+            if (z == 0 && s == 0) return;
+            var st = z >= s ? StatusType.Zehir : StatusType.Sersemletme;
+            p.ClearStatus(st);
+            Log($"{p.Name} üzerindeki {StatusName(st)} kaldırıldı.");
         }
 
         /// <summary>
@@ -449,6 +485,14 @@ namespace ZarDuello.Core
             var o = Pending.Outcome;
             var target = Opponent;
 
+            // Kahramana özel savunmadan gelen can, hasardan önce eklenir.
+            if (Pending.DefenceHeal > 0)
+            {
+                int h = target.Heal(Pending.DefenceHeal);
+                Log($"{target.Name} savunmada {h} can kazandı.");
+                Healed?.Invoke(target, h);
+            }
+
             int damage = Math.Max(0, o.Damage - blocked);
             if (damage > 0)
             {
@@ -480,7 +524,8 @@ namespace ZarDuello.Core
         /// </summary>
         private void FinishAttack(bool extraAttack)
         {
-            if (extraAttack && ExtraAttacksThisTurn < MaxExtraAttacksPerTurn)
+            // Ek atak sınırsız (kullanıcı kararı): her ek atakta zarlar baştan atılır.
+            if (extraAttack)
             {
                 ExtraAttacksThisTurn++;
                 Log($"{Active.Name} yeniden saldırıyor: yeni atak fazı!");
@@ -588,7 +633,8 @@ namespace ZarDuello.Core
         protected void RaiseHealed(PlayerState p, int amount) => Healed?.Invoke(p, amount);
         private void RaiseChanged() => Changed?.Invoke();
 
-        public static string FacesText(DiceFace[] faces) => string.Join(", ", Array.ConvertAll(faces, DiceFaceInfo.Name));
+        public static string FacesText(DiceFace[] faces, HeroDice dice = null) =>
+            string.Join(", ", Array.ConvertAll(faces, f => DiceFaceInfo.Name(f, dice)));
 
         // Kart sistemi bu kancaları doldurur.
         partial void OnMatchStartPartial();

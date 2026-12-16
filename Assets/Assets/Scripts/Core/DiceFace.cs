@@ -40,6 +40,9 @@ namespace ZarDuello.Core
 
     public static class DiceFaceInfo
     {
+        /// <summary>Kahramana özel zarda "3 (Kılıç)", eski zarda yüzün adı.</summary>
+        public static string Name(DiceFace face, HeroDice dice) => dice != null ? dice.Label(face) : Name(face);
+
         public static string Name(DiceFace face)
         {
             switch (face)

@@ -16,6 +16,11 @@ namespace ZarDuello.Core
         public bool NoDefenceRoll;
         /// <summary>Saldırı bitince (Defence'tan sonra) aynı turda yeni bir atak (Battle) başlar.</summary>
         public bool ExtraAttack;
+        /// <summary>Yetenek uygulanınca bu kadar zar atılır; ExtraAttackCheck sağlanırsa ek atak kazanılır.</summary>
+        public int ExtraAttackRollDice;
+        public Func<DiceFace[], bool> ExtraAttackCheck;
+        /// <summary>Saldıran üzerindeki bir olumsuz efekti (Zehir ya da Sersemletme) kaldırır.</summary>
+        public bool RemoveOwnStatus;
 
         public bool TargetsOpponent => Damage > 0 || Poison > 0 || Stun > 0;
     }
@@ -43,6 +48,30 @@ namespace ZarDuello.Core
         public AbilityOutcome Resolve(DiceResult r) => _effect(r);
     }
 
+    /// <summary>Savunma zarlarının sonucu: engel, yansıtma ve savunanın kazandığı can.</summary>
+    public struct DefenceOutcome
+    {
+        public int Block;
+        public int Reflect;
+        public int Heal;
+    }
+
+    /// <summary>Kahramana özel savunma yeteneği: Defence'ta atılan zarlardan sonucu hesaplar.</summary>
+    public sealed class DefenceAbilityDef
+    {
+        public string Name { get; }
+        public string Requirement { get; }
+        public string EffectText { get; }
+        private readonly Func<DiceResult, DefenceOutcome> _effect;
+
+        public DefenceAbilityDef(string name, string requirement, string effectText, Func<DiceResult, DefenceOutcome> effect)
+        {
+            Name = name; Requirement = requirement; EffectText = effectText; _effect = effect;
+        }
+
+        public DefenceOutcome Resolve(DiceResult r) => _effect(r);
+    }
+
     public sealed class HeroDef
     {
         /// <summary>Kahraman özel bir limit tanımlamazsa Income'da elin tamamlandığı kart sayısı.</summary>
@@ -60,12 +89,15 @@ namespace ZarDuello.Core
         public int HandLimit { get; }
         /// <summary>Kahramana özel zar sembolleri; null ise eski 6 yüzlü zar (Kılıç, Kalkan…).</summary>
         public HeroDice Dice { get; }
+        /// <summary>Kahramana özel savunma; null ise Kalkan 2 engel, Kılıç 1 yansıtma.</summary>
+        public DefenceAbilityDef Defence { get; }
 
         public HeroDef(string id, string name, string title, string description,
             IReadOnlyList<AbilityDef> abilities, IReadOnlyList<CardDef> signatureCards,
-            int handLimit = DefaultHandLimit, HeroDice dice = null)
+            int handLimit = DefaultHandLimit, HeroDice dice = null, DefenceAbilityDef defence = null)
         {
             Dice = dice;
+            Defence = defence;
             HandLimit = handLimit;
             Id = id;
             Name = name;
@@ -79,7 +111,7 @@ namespace ZarDuello.Core
     }
 
     /// <summary>
-    /// Oyunun özgün kahramanları. Her kahramanın 6 yeteneği ve 2 özel kartı vardır.
+    /// Oyunun özgün kahramanları. Her kahramanın yetenekleri ve 2 özel kartı vardır.
     /// Sınır Bekçisi dengeli/savunmacı, Kızıl Akıncı saldırgan, Bataklık Cadısı zehir/durum odaklı.
     /// </summary>
     public static class HeroDatabase
@@ -113,34 +145,56 @@ namespace ZarDuello.Core
                 r => new AbilityOutcome { Damage = 9, Unblockable = true }),
         }, new[] { CardDatabase.BekciYemini, CardDatabase.SaglamDurus });
 
-        /// <summary>Saldırgan kahraman: Kılıç ve Şimşek ile yüksek hasar, savunması zayıf.</summary>
+        /// <summary>
+        /// Saldırgan kahraman, kendine özel zarıyla: 1-2-3 Kılıç, 4-5 Kalp, 6 Şimşek.
+        /// Savunma zarı atılamayan vuruşlar ve yeniden saldırı; savunmada Kalp başına can kazanır.
+        /// Yetenekler ve sayılar kullanıcının tasarımı (2026-12-16).
+        /// </summary>
         public static readonly HeroDef KizilAkinci = new HeroDef("kizil_akinci", "Kızıl Akıncı", "Saldırgan akıncı",
-            "Hep saldırır. Kılıç ve Şimşek ile ağır darbeler vurur ama kendini korumakta zayıftır.", new[]
+            "Kılıç ve Şimşek ile savunma fırsatı vermeyen akınlar yapar, art arda saldırır. Savunmada Kalplerle can toplar.", new[]
         {
-            new AbilityDef("Yarma", "3+ Kılıç", "4 hasar; 4 Kılıç: 7, 5 Kılıç: 10",
-                r => r.Count(DiceFace.Kilic) >= 3,
-                r => new AbilityOutcome { Damage = 4 + 3 * (r.Count(DiceFace.Kilic) - 3) }),
+            new AbilityDef("Kanlı Kesik", "2 Kılıç + 2 Şimşek", "4 hasar, rakip savunma zarı atamaz (savunma kartı oynayabilir)",
+                r => r.Count(DiceSymbol.A) >= 2 && r.Count(DiceSymbol.C) >= 2,
+                r => new AbilityOutcome { Damage = 4, NoDefenceRoll = true }),
 
-            new AbilityDef("Çifte Hücum", "2 Kılıç + 2 Şimşek", "6 hasar",
-                r => r.Count(DiceFace.Kilic) >= 2 && r.Count(DiceFace.Simsek) >= 2,
-                r => new AbilityOutcome { Damage = 6 }),
+            new AbilityDef("Savaş Borusu", "3 Kılıç + 2 Şimşek", "3 zar at: en az biri 5 ya da 6 ise saldırıdan sonra yeniden atak",
+                r => r.Count(DiceSymbol.A) >= 3 && r.Count(DiceSymbol.C) >= 2,
+                r => new AbilityOutcome { ExtraAttackRollDice = 3, ExtraAttackCheck = SavasBorusuCheck }),
 
-            new AbilityDef("Yıldırım Hamlesi", "3+ Şimşek", "3 hasar + Sersemletme (+2 hasar her ek)",
-                r => r.Count(DiceFace.Simsek) >= 3,
-                r => new AbilityOutcome { Damage = 3 + 2 * (r.Count(DiceFace.Simsek) - 3), Stun = 1 }),
+            new AbilityDef("Yara Sarma", "3+ Kalp", "3 can; 4 Kalp: 4 can, 5 Kalp: 6 can. 4 zar aynı sembolse bir efektini kaldırır",
+                r => r.Count(DiceSymbol.B) >= 3,
+                r => new AbilityOutcome
+                {
+                    Heal = r.Count(DiceSymbol.B) >= 5 ? 6 : r.Count(DiceSymbol.B) == 4 ? 4 : 3,
+                    RemoveOwnStatus = r.MaxOfASymbol >= 4,
+                }),
 
-            new AbilityDef("Kan Hırsı", "3+ Kalp", "3 hasar + 2 can (+1 her ek)",
-                r => r.Count(DiceFace.Kalp) >= 3,
-                r => new AbilityOutcome { Damage = 3, Heal = 2 + (r.Count(DiceFace.Kalp) - 3) }),
-
-            new AbilityDef("Öfke Patlaması", "Ful", "7 hasar",
-                r => r.Has(ComboType.Ful),
+            new AbilityDef("Akın", "Küçük Seri (4 sıralı sayı)", "7 hasar",
+                r => r.Has(ComboType.KucukSeri),
                 r => new AbilityOutcome { Damage = 7 }),
 
-            new AbilityDef("Kızıl Fırtına", "Büyük Seri", "11 hasar, savunulamaz",
+            new AbilityDef("Kızıl Fırtına", "Büyük Seri (5 sıralı sayı)", "11 hasar",
                 r => r.Has(ComboType.BuyukSeri),
-                r => new AbilityOutcome { Damage = 11, Unblockable = true }),
-        }, new[] { CardDatabase.SavasNarasi, CardDatabase.HucumEmri });
+                r => new AbilityOutcome { Damage = 11 }),
+
+            new AbilityDef("Öfke Seli", "4 Şimşek", "5 hasar, rakip savunma zarı atamaz, yeniden atak",
+                r => r.Count(DiceSymbol.C) >= 4,
+                r => new AbilityOutcome { Damage = 5, NoDefenceRoll = true, ExtraAttack = true }),
+
+            new AbilityDef("Kızıl Kıyamet", "5 Şimşek", "17 hasar, rakip savunma zarı atamaz",
+                r => r.Count(DiceSymbol.C) >= 5,
+                r => new AbilityOutcome { Damage = 17, NoDefenceRoll = true }),
+        }, new[] { CardDatabase.SavasNarasi, CardDatabase.HucumEmri },
+            dice: new HeroDice("Kılıç", "Kalp", "Şimşek"),
+            defence: new DefenceAbilityDef("Diriliş", "3 zar", "Her Kalp için 4 can kazan",
+                r => new DefenceOutcome { Heal = 4 * r.Count(DiceSymbol.B) }));
+
+        /// <summary>Savaş Borusu: atılan 3 zardan en az biri 5 ya da 6 ise ek atak (kullanıcıya soruldu, değişebilir).</summary>
+        private static bool SavasBorusuCheck(DiceFace[] faces)
+        {
+            foreach (var f in faces) if ((int)f >= 5) return true;
+            return false;
+        }
 
         /// <summary>Zehir ve durum efekti kahramanı: az doğrudan hasar, uzun vadede yıpratır.</summary>
         public static readonly HeroDef BataklikCadisi = new HeroDef("bataklik_cadisi", "Bataklık Cadısı", "Zehir ustası",
