@@ -10,10 +10,14 @@ namespace ZarDuello.Game
     public sealed class HandView
     {
         public const float CardW = 170f;
+        /// <summary>Üst üste binen kartlarda en az bu kadar aralık kalır ("Feda" düğmesi tıklanabilir kalsın).</summary>
+        private const float MinOverlapSpacing = 150f;
         private const float CardScale = CardW / 750f;
         public static float CardH => 1050f * CardScale;
         /// <summary>El alanı: sol alttaki oyuncu panosu ve kart yuvalarının sağında, ekranın sağ alt köşesi.</summary>
         public const float Left = 1110f, Width = 1920f - 16f - Left;
+        /// <summary>El alanının (Geri Al düğmesi dahil) ekranın altından yüksekliği.</summary>
+        public static float TopY => 8 + CardH + 92;
 
         public RectTransform Root { get; }
         public event Action<int> PlayClicked;
@@ -58,10 +62,19 @@ namespace ZarDuello.Game
             _undo.interactable = match.CanUndoSacrifice(owner);
             _undo.SetLabel(undoable > 1 ? $"Feda Geri Al ({undoable})" : "Fedayı Geri Al");
 
-            // Kartlar üst üste binmesin (düğmeler kapanmasın): sığmazsa hepsi birlikte küçülür.
+            // Kartlar tam boyda kalır; sığmazsa önce biraz üst üste biner (düğmeler görünür kalacak kadar),
+            // o da yetmezse hepsi birlikte küçülür.
             int n = owner.Hand.Count;
-            float k = n == 0 ? 1f : Mathf.Min(1f, (Width + 12) / (n * (CardW + 12)));
-            float spacing = (CardW + 12) * k;
+            float k = 1f, spacing = CardW + 12;
+            if (n > 1 && (n - 1) * spacing + CardW > Width)
+            {
+                spacing = (Width - CardW) / (n - 1);
+                if (spacing < MinOverlapSpacing)
+                {
+                    k = Mathf.Min(1f, (Width + 12) / (n * (CardW + 12)));
+                    spacing = (CardW + 12) * k;
+                }
+            }
             for (int i = 0; i < n; i++)
             {
                 var card = owner.Hand[i];

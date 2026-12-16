@@ -285,6 +285,33 @@ namespace ZarDuello.Tests
             Assert.IsFalse(m.SacrificeCard(passive, 0), "söz aktife geçti");
         }
 
+        [Test]
+        public void Sacrifice_IsHiddenFromOpponent_AndUndoRestoresPile()
+        {
+            var m = NewMatch();
+            var log = new System.Collections.Generic.List<string>();
+            m.Logged += log.Add;
+            m.Start();
+            var passive = m.Players[1];
+            passive.Hand.Clear();
+            passive.Hand.Add(TestCards.Siper);
+            passive.Hand.Add(TestCards.AniDarbe);
+            SelectSwordAttack(m);
+            Assert.IsTrue(m.SacrificeCard(passive, 1));
+            Assert.IsTrue(passive.DiscardTopHidden, "feda edilen kart kapalı durur");
+            Assert.IsFalse(log.Exists(l => l.Contains(TestCards.AniDarbe.Name)), "feda edilen kartın adı yazılmaz");
+            Assert.IsTrue(log.Exists(l => l.Contains("bir kartını feda etti")));
+            Assert.IsTrue(m.UndoSacrifice(passive));
+            Assert.AreEqual(0, passive.Discard.Count);
+            Assert.AreEqual(0, passive.DiscardHidden.Count);
+            Assert.IsTrue(log.Exists(l => l.Contains("seçili kartının fedasını geri aldı")));
+            passive.Hand.Add(TestCards.ZehirliOk);
+            Assert.IsTrue(m.SacrificeCard(passive, 2));
+            Assert.IsTrue(m.SacrificeCard(passive, 1)); // enerji: oynamaya yetsin
+            Assert.IsTrue(m.PlayCard(passive, 0));
+            Assert.IsFalse(passive.DiscardTopHidden, "oynanan kart açık görünür");
+        }
+
         // ------------------------------------------------------- bilgisayar
 
         [Test]

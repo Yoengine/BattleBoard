@@ -78,9 +78,9 @@ namespace ZarDuello.Core
         public static string Describe(CardTiming t)
         {
             var parts = new List<string>();
-            if ((t & CardTiming.Main1) != 0) parts.Add("Main 1");
-            if ((t & CardTiming.Main2) != 0) parts.Add("Main 2");
-            if ((t & CardTiming.Battle) != 0) parts.Add("Battle");
+            if ((t & CardTiming.Main1) != 0) parts.Add("1. Ana Faz");
+            if ((t & CardTiming.Main2) != 0) parts.Add("2. Ana Faz");
+            if ((t & CardTiming.Battle) != 0) parts.Add("Saldırı Fazı");
             if ((t & CardTiming.ResponseOwnTurn) != 0) parts.Add("Tepki (kendi turun)");
             if ((t & CardTiming.ResponseFoeTurn) != 0) parts.Add("Tepki (rakip turu)");
             return parts.Count == 0 ? "hiçbir zaman" : string.Join(", ", parts);

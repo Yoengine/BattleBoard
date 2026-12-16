@@ -78,6 +78,7 @@ namespace ZarDuello.Game
             }
 
             _hand = new HandView(canvas.transform, _assets);
+            ScreenControls.Create(canvas.transform, _assets);
             _hand.PlayClicked += i => { if (IsHumanControl()) DoPlayCard(HandOwner.Index, i); };
             _hand.SacrificeClicked += i => { if (IsHumanControl()) DoSacrifice(HandOwner.Index, i); };
             _hand.UndoClicked += () => { if (IsHumanControl()) DoUndoSacrifice(HandOwner.Index); };
@@ -349,7 +350,8 @@ namespace ZarDuello.Game
                 var p = m.Players[i];
                 _panels[i].Refresh(m, p);
                 _decks[i].Set(p.Deck.Count, null);
-                _discards[i].Set(p.Discard.Count, p.Discard.Count > 0 ? p.Discard[p.Discard.Count - 1] : null);
+                // Feda edilen (kapalı) kart yığının üstündeyse yüzü gösterilmez.
+                _discards[i].Set(p.Discard.Count, p.Discard.Count > 0 && !p.DiscardTopHidden ? p.Discard[p.Discard.Count - 1] : null);
             }
             _hand.Refresh(m, HandOwner);
             _hud.SetPhase(m.Phase);
@@ -387,7 +389,7 @@ namespace ZarDuello.Game
             }
             switch (m.Phase)
             {
-                case Phase.Main1: _hud.SetButtons("Battle'a Geç", free, null, false); break;
+                case Phase.Main1: _hud.SetButtons("Saldırı Fazına Geç", free, null, false); break;
                 case Phase.Battle when m.BattleStep == BattleStep.Roll:
                     _hud.SetButtons($"Zar At ({m.Dice.RollsLeft} hak)", free && m.Dice.CanRoll,
                         "Yetenek Seç", free && m.Dice.HasRolled);
@@ -418,17 +420,17 @@ namespace ZarDuello.Game
             if (ai) return m.InResponse ? "Rakip tepki vermeyi düşünüyor." : "Rakip hamlesini yapıyor.";
             if (choosing) return "Kartın hedefini seçim panelinden seç (ya da vazgeç).";
             if (m.InResponse && m.Window.Kind == ResponseKind.LastDefence)
-                return "Defence sonu: savunma kartı oynayacak mısın? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
+                return "Savunma sonu: savunma kartı oynayacak mısın? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
             if (m.InResponse) return "Kart oynamak istiyor musun? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
             switch (m.Phase)
             {
-                case Phase.Main1: return "Main 1 kartı oyna ya da enerji için kart feda et.";
+                case Phase.Main1: return "1. Ana Faz kartı oyna ya da enerji için kart feda et.";
                 case Phase.Battle when m.BattleStep == BattleStep.Roll:
                     return m.Dice.HasRolled ? "Tutmak istediğin zarlara tıkla, yeniden at ya da yetenek seç." : "Zarları at.";
                 case Phase.Battle:
                     return m.AvailableAbilities().Count > 0 ? "Panelinde parlayan bir yeteneğe tıkla." : "Uygun yetenek yok: yetenek kullanma.";
                 case Phase.Defence: return "Savunma zarını at. Ardından tepki penceresi açılır.";
-                case Phase.Main2: return "Main 2 kartı oynayabilir ya da turu bitirebilirsin.";
+                case Phase.Main2: return "2. Ana Faz kartı oynayabilir ya da turu bitirebilirsin.";
                 default: return "";
             }
         }

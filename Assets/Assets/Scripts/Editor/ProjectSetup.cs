@@ -63,6 +63,10 @@ namespace ZarDuello.EditorTools
             assets.iconShield = Tex("Icons/icon_shield.png");
             assets.iconHeart = Tex("Icons/icon_heart.png");
             assets.iconEnergy = Tex("Icons/icon_gem.png");
+            assets.iconFullscreen = Tex("Icons/icon_fullscreen.png");
+            assets.iconSoundOn = Tex("Icons/icon_sound_on.png");
+            assets.iconSoundOff = Tex("Icons/icon_sound_off.png");
+            assets.menuFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Assets/Art/Fonts/Jacquard12-Regular.ttf");
             assets.iconSword = Tex("Icons/icon_sword.png");
             assets.iconStar = Tex("Icons/icon_star.png");
             assets.iconBolt = Tex("Icons/icon_bolt.png");

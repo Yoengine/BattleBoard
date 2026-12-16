@@ -56,6 +56,33 @@ namespace ZarDuello.Core
         public readonly List<CardDef> Deck = new List<CardDef>();
         public readonly List<CardDef> Hand = new List<CardDef>();
         public readonly List<CardDef> Discard = new List<CardDef>();
+        /// <summary>Atılanlar yığınındaki her kart kapalı mı (feda edilen ya da elden atılan kartlar rakibe gösterilmez).</summary>
+        public readonly List<bool> DiscardHidden = new List<bool>();
+
+        /// <summary>Kartı atılanlar yığınına koyar; hidden ise yüzü kapalı durur.</summary>
+        public void AddToDiscard(CardDef card, bool hidden)
+        {
+            SyncDiscardFlags();
+            Discard.Add(card);
+            DiscardHidden.Add(hidden);
+        }
+
+        /// <summary>Yığının en üstündeki kart kapalı mı?</summary>
+        public bool DiscardTopHidden
+        {
+            get
+            {
+                SyncDiscardFlags();
+                return DiscardHidden.Count > 0 && DiscardHidden[DiscardHidden.Count - 1];
+            }
+        }
+
+        /// <summary>Yığın doğrudan değiştirildiyse bayrak listesi kart sayısına uydurulur (eksikler açık sayılır).</summary>
+        public void SyncDiscardFlags()
+        {
+            while (DiscardHidden.Count > Discard.Count) DiscardHidden.RemoveAt(DiscardHidden.Count - 1);
+            while (DiscardHidden.Count < Discard.Count) DiscardHidden.Add(false);
+        }
 
         public event Action Changed;
 
