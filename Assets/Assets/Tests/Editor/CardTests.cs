@@ -8,8 +8,8 @@ namespace ZarDuello.Tests
         private static MatchController NewMatch()
         {
             var m = new MatchController(
-                new PlayerState(0, "Oyuncu 1", HeroDatabase.SinirBekcisi),
-                new PlayerState(1, "Oyuncu 2", HeroDatabase.SinirBekcisi),
+                new PlayerState(0, "Oyuncu 1", TestHeroes.Classic),
+                new PlayerState(1, "Oyuncu 2", TestHeroes.Classic),
                 new SystemRandom(7));
             m.Start();
             return m;
@@ -24,7 +24,7 @@ namespace ZarDuello.Tests
             // 1. oyuncu ilk Income'da elini 5'e tamamlar (4 + 1).
             Assert.AreEqual(MatchController.StartingHand + 1, m.Players[0].Hand.Count);
             Assert.AreEqual(MatchController.StartingHand, m.Players[1].Hand.Count);
-            Assert.AreEqual(CardDatabase.DeckFor(HeroDatabase.SinirBekcisi).Count, m.Players[1].Hand.Count + m.Players[1].Deck.Count);
+            Assert.AreEqual(CardDatabase.DeckFor(TestHeroes.Classic).Count, m.Players[1].Hand.Count + m.Players[1].Deck.Count);
         }
 
         [Test]

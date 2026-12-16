@@ -15,12 +15,12 @@ namespace ZarDuello.Tests
             throw new System.ArgumentException(name);
         }
 
-        /// <summary>Büyücü (0) Sınır Bekçisi'ne (1) karşı; büyücü başlar.</summary>
+        /// <summary>Büyücü (0) klasik test kahramanına (1) karşı; büyücü başlar.</summary>
         private static MatchController NewMatch(int first = 0)
         {
             var m = new MatchController(
                 new PlayerState(0, "Büyücü", Mage),
-                new PlayerState(1, "Bekçi", HeroDatabase.SinirBekcisi),
+                new PlayerState(1, "Bekçi", TestHeroes.Classic),
                 new SystemRandom(5));
             m.Start(first);
             return m;
@@ -89,7 +89,7 @@ namespace ZarDuello.Tests
             int hand = me.Hand.Count;
             // a c c c d: 3 Kalkan → 3 zar atılır, her biri bir ödül verir.
             Attack(m, new[] { 1, 5, 5, 5, 6 }, Ability("Kehanet"));
-            Assert.AreEqual(3, m.Pending.Outcome.TokenRollDice);
+            Assert.AreEqual(3, m.Pending.Outcome.RewardRollDice);
             m.Pass(m.Players[1]);
             int rewards = me.Status(StatusType.Ates) + me.Status(StatusType.BuyuCemberi) + me.Status(StatusType.Koruma)
                           + (me.Hand.Count - hand) / 2;

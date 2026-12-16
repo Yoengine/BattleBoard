@@ -23,7 +23,7 @@ namespace ZarDuello.Tests
         {
             var m = new MatchController(
                 new PlayerState(0, "Oyuncu 1", TestHero),
-                new PlayerState(1, "Oyuncu 2", HeroDatabase.SinirBekcisi),
+                new PlayerState(1, "Oyuncu 2", TestHeroes.Classic),
                 new SystemRandom(3));
             m.Start();
             return m;
@@ -182,7 +182,7 @@ namespace ZarDuello.Tests
             {
                 var m = new MatchController(
                     new PlayerState(0, "Akıncı", HeroDatabase.KizilAkinci),
-                    new PlayerState(1, "Rakip", HeroDatabase.SinirBekcisi),
+                    new PlayerState(1, "Rakip", TestHeroes.Classic),
                     new SystemRandom(seed));
                 m.Start();
                 m.Players[1].Hand.Clear();

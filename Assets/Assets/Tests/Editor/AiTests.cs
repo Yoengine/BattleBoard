@@ -11,8 +11,8 @@ namespace ZarDuello.Tests
             for (int seed = 1; seed <= 25; seed++)
             {
                 var m = new MatchController(
-                    new PlayerState(0, "A", HeroDatabase.SinirBekcisi),
-                    new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
+                    new PlayerState(0, "A", TestHeroes.Classic),
+                    new PlayerState(1, "B", TestHeroes.Classic),
                     new SystemRandom(seed));
                 m.Start();
                 int steps = 0;
@@ -31,8 +31,8 @@ namespace ZarDuello.Tests
         public void Holds_KeepMostCommonFace()
         {
             var m = new MatchController(
-                new PlayerState(0, "A", HeroDatabase.SinirBekcisi),
-                new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
+                new PlayerState(0, "A", TestHeroes.Classic),
+                new PlayerState(1, "B", TestHeroes.Classic),
                 new SystemRandom(3));
             m.Start();
             m.GoToBattle();
@@ -46,8 +46,8 @@ namespace ZarDuello.Tests
         public void Holds_GoForStraight_WhenFourDistinctInWindow()
         {
             var m = new MatchController(
-                new PlayerState(0, "A", HeroDatabase.SinirBekcisi),
-                new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
+                new PlayerState(0, "A", TestHeroes.Classic),
+                new PlayerState(1, "B", TestHeroes.Classic),
                 new SystemRandom(3));
             m.Start();
             m.GoToBattle();

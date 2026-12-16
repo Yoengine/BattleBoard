@@ -12,8 +12,8 @@ namespace ZarDuello.Tests
         private static MatchController NewMatch(HeroDef hero2 = null)
         {
             return new MatchController(
-                new PlayerState(0, "Oyuncu 1", HeroDatabase.SinirBekcisi),
-                new PlayerState(1, "Oyuncu 2", hero2 ?? HeroDatabase.SinirBekcisi),
+                new PlayerState(0, "Oyuncu 1", TestHeroes.Classic),
+                new PlayerState(1, "Oyuncu 2", hero2 ?? TestHeroes.Classic),
                 new SystemRandom(42));
         }
 
@@ -98,7 +98,7 @@ namespace ZarDuello.Tests
         [Test]
         public void Income_UsesHeroSpecificLimit()
         {
-            var b = HeroDatabase.SinirBekcisi;
+            var b = TestHeroes.Classic;
             var bigHand = new HeroDef("test", "Test", "Test", "Test", b.Abilities, b.SignatureCards, handLimit: 7);
             var m = NewMatch(bigHand);
             m.Start();
