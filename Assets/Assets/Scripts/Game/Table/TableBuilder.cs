@@ -7,7 +7,7 @@ namespace ZarDuello.Game
     /// <summary>Masa üstü sahnesini (keçe, ahşap kenar, ışık, kamera) kod ile kurar.</summary>
     public static class TableBuilder
     {
-        public static readonly Vector2 TableSize = new Vector2(17f, 10f);
+        public static readonly Vector2 TableSize = new Vector2(19f, 13.2f);
 
         public static Transform Build(GameAssets assets)
         {
@@ -38,9 +38,12 @@ namespace ZarDuello.Game
             under.name = "Oda Zemini";
             under.transform.SetParent(root, false);
             under.transform.localPosition = new Vector3(0, -0.6f, 0);
-            under.transform.localScale = new Vector3(6, 1, 6);
+            under.transform.localScale = new Vector3(8, 1, 8);
             under.GetComponent<MeshRenderer>().sharedMaterial = assets.woodMaterial;
             Object.Destroy(under.GetComponent<Collider>());
+
+            // Masayı ikiye bölen orta şerit (zar tepsisi bunun içinde durur).
+            BoardLayout.BuildStrip(root, assets, TableSize);
 
             BuildLight();
             BuildCamera();
@@ -70,6 +73,9 @@ namespace ZarDuello.Game
             go.transform.rotation = Quaternion.Euler(58f, -25f, 0f);
         }
 
+        public static readonly Vector3 CameraTarget = new Vector3(0.9f, 0f, -0.55f);
+        public static readonly Vector3 CameraPosition = new Vector3(0.9f, 19.5f, -7.6f);
+
         public static Camera BuildCamera()
         {
             var cam = Camera.main;
@@ -84,9 +90,10 @@ namespace ZarDuello.Game
             cam.farClipPlane = 100f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.07f, 0.07f);
-            // Tepsi, sol paneller ile sağ sütun arasındaki boşlukta görünsün diye kamera sola kaydırıldı.
-            cam.transform.position = new Vector3(-1.6f, 13.5f, -6.2f);
-            cam.transform.LookAt(new Vector3(-1.6f, 0f, -1.9f));
+            // İki oyuncu panosu da görünsün diye yüksekten, dik açıyla bakar. Hedef noktası sağa kaydırıldı:
+            // ekranın sağındaki HUD sütununun altına masanın boş kısmı denk gelir.
+            cam.transform.position = CameraPosition;
+            cam.transform.LookAt(CameraTarget);
             return cam;
         }
 

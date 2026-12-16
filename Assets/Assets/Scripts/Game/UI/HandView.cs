@@ -12,6 +12,8 @@ namespace ZarDuello.Game
         public const float CardW = 170f;
         private const float CardScale = CardW / 750f;
         public static float CardH => 1050f * CardScale;
+        /// <summary>El alanı: sol alttaki oyuncu panosu ve kart yuvalarının sağında, ekranın sağ alt köşesi.</summary>
+        public const float Left = 1110f, Width = 1920f - 16f - Left;
 
         public RectTransform Root { get; }
         public event Action<int> PlayClicked;
@@ -28,14 +30,14 @@ namespace ZarDuello.Game
         {
             _assets = assets;
             Root = Ui.Rect("El", parent);
-            Root.Anchor(new Vector2(0, 0), new Vector2(0, 0), new Vector2(676, 8), new Vector2(1228, CardH + 92));
+            Root.Anchor(new Vector2(0, 0), new Vector2(0, 0), new Vector2(Left, 8), new Vector2(Width, CardH + 92));
             _title = Ui.Text("Başlık", Root, "", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _title.rectTransform.PlaceTopLeft(8, 0, 1000, 30);
+            _title.rectTransform.PlaceTopLeft(0, 0, Width - 200, 30);
             // Son fedayı geri alma düğmesi (yalnızca geri alınabilecek feda varken görünür).
             _undo = Ui.Button("Geri Al", Root, "Geri Al", () => UndoClicked?.Invoke(), 18);
-            _undo.GetComponent<RectTransform>().PlaceTopLeft(1030, -2, 190, 32);
+            _undo.GetComponent<RectTransform>().PlaceTopLeft(Width - 190, -2, 190, 32);
             _row = Ui.Rect("Kartlar", Root);
-            _row.PlaceTopLeft(0, 32, 1240, CardH + 60);
+            _row.PlaceTopLeft(0, 32, Width, CardH + 60);
         }
 
         public void Refresh(MatchController match, PlayerState owner)
@@ -44,26 +46,30 @@ namespace ZarDuello.Game
             _widgets.Clear();
 
             bool canAct = match.CanSacrifice(owner);
-            _title.text = $"{owner.Name} — Eldeki kartlar ({owner.Hand.Count})   |   Feda et: +1 enerji";
+            _title.text = $"{owner.Name}: eldeki kartlar ({owner.Hand.Count})  |  Feda: +1 enerji";
             int undoable = match.UndoableSacrifices(owner);
             _undo.gameObject.SetActive(undoable > 0);
             _undo.interactable = match.CanUndoSacrifice(owner);
             _undo.SetLabel(undoable > 1 ? $"Feda Geri Al ({undoable})" : "Fedayı Geri Al");
 
+            // Kartlar üst üste binmesin (düğmeler kapanmasın): sığmazsa hepsi birlikte küçülür.
             int n = owner.Hand.Count;
-            float spacing = n <= 1 ? 0 : Mathf.Min(CardW + 12, (1220 - CardW) / (n - 1));
+            float k = n == 0 ? 1f : Mathf.Min(1f, (Width + 12) / (n * (CardW + 12)));
+            float spacing = (CardW + 12) * k;
             for (int i = 0; i < n; i++)
             {
                 var card = owner.Hand[i];
                 bool playable = match.CanPlay(owner, card, out string reason);
-                _widgets.Add(BuildCard(i, card, i * spacing, playable, canAct, reason));
+                _widgets.Add(BuildCard(i, card, i * spacing, k, playable, canAct, reason));
             }
         }
 
-        private GameObject BuildCard(int index, CardDef card, float x, bool playable, bool canSacrifice, string reason)
+        private GameObject BuildCard(int index, CardDef card, float x, float scale, bool playable, bool canSacrifice, string reason)
         {
             var holder = Ui.Rect($"Kart {index}", _row);
-            holder.PlaceTopLeft(x, 0, CardW, CardH + 56);
+            // Küçülen kartlar alta hizalı kalsın.
+            holder.PlaceTopLeft(x, (CardH + 56) * (1 - scale), CardW, CardH + 56);
+            holder.localScale = new Vector3(scale, scale, 1);
 
             var visual = BuildCardVisual(holder, _assets, card);
             visual.localScale = new Vector3(CardScale, CardScale, 1);

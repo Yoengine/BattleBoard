@@ -27,7 +27,7 @@ namespace ZarDuello.Game
             Application.runInBackground = true;
 #endif
             var table = TableBuilder.Build(assets);
-            var tray = DiceTray.Create(table, assets, Vector3.zero, new Vector2(6.2f, 3.4f), 0.62f, 5);
+            var tray = DiceTray.Create(table, assets, Vector3.zero, BoardLayout.TraySize, 0.62f, 5);
             for (int i = 0; i < tray.Dice.Count; i++)
                 tray.Dice[i].SetFaceImmediate((Core.DiceFace)(i + 1), tray.SlotPosition(i));
             _cam = Camera.main;
@@ -155,8 +155,8 @@ namespace ZarDuello.Game
         {
             if (_cam == null) return;
             _angle += Time.deltaTime * 6f;
-            float r = 11f;
-            var pos = new Vector3(Mathf.Sin(_angle * Mathf.Deg2Rad) * r, 8.5f, -Mathf.Cos(_angle * Mathf.Deg2Rad) * r);
+            float r = 12f;
+            var pos = new Vector3(Mathf.Sin(_angle * Mathf.Deg2Rad) * r, 9f, -Mathf.Cos(_angle * Mathf.Deg2Rad) * r);
             _cam.transform.position = pos;
             _cam.transform.LookAt(Vector3.zero);
         }
