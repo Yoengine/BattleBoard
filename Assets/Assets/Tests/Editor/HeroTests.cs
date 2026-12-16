@@ -56,7 +56,7 @@ namespace ZarDuello.Tests
                 new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
                 new SystemRandom(3));
             m.Start();
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Simsek, DiceFace.Kalkan, DiceFace.Kilic, DiceFace.Simsek });
             var h = AiBrain.ChooseHolds(m);
             Assert.IsTrue(h[0] && h[1] && h[3] && h[4], "Kılıç ve Şimşekler tutulmalı");

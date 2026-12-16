@@ -21,7 +21,7 @@ namespace ZarDuello.Tests
         public void Start_DealsStartingHands_AndIncomeDraws()
         {
             var m = NewMatch();
-            // 1. oyuncu ilk gelirde 1 kart çeker.
+            // 1. oyuncu ilk Income'da elini 5'e tamamlar (4 + 1).
             Assert.AreEqual(MatchController.StartingHand + 1, m.Players[0].Hand.Count);
             Assert.AreEqual(MatchController.StartingHand, m.Players[1].Hand.Count);
             Assert.AreEqual(CardDatabase.DeckFor(HeroDatabase.SinirBekcisi).Count, m.Players[1].Hand.Count + m.Players[1].Deck.Count);
@@ -47,7 +47,7 @@ namespace ZarDuello.Tests
         }
 
         [Test]
-        public void OpponentCannotPlay_OnActiveTurn_ButDefenderCanInDefense()
+        public void OpponentCannotPlay_OnActiveTurn_ButCanAsResponse()
         {
             var m = NewMatch();
             var def = m.Players[1];
@@ -55,12 +55,16 @@ namespace ZarDuello.Tests
             def.GainEnergy(5);
             Assert.IsFalse(m.CanPlay(def, CardDatabase.Siper));
 
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic });
             m.GoToAttack();
-            m.SelectAbility(0); // 7 hasar
+            m.SelectAbility(0); // 7 hasar, tepki penceresi açılır (söz pasifte)
             Assert.IsTrue(m.PlayCard(def, 0)); // +4 engel
+            Assert.IsTrue(m.Pass(m.Players[0]));
+            Assert.IsTrue(m.Pass(def));
             m.CompleteDefenseRoll(new[] { 0, 1, 2 }, new[] { DiceFace.Kalp, DiceFace.Kalp, DiceFace.Kalp });
+            Assert.IsTrue(m.Pass(m.Players[0]));
+            Assert.IsTrue(m.Pass(def));
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, def.Hp);
         }
 
@@ -75,7 +79,7 @@ namespace ZarDuello.Tests
             p.Hand.Add(CardDatabase.BilemeTasi);
             Assert.IsTrue(m.PlayCard(p, 0));
             Assert.IsTrue(m.PlayCard(p, 0));
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kalp, DiceFace.Kalp });
             m.GoToAttack();
             m.SelectAbility(0); // 3 + 2 + 1
@@ -90,7 +94,7 @@ namespace ZarDuello.Tests
             var p = m.Players[0];
             GiveCard(p, CardDatabase.SansTilsimi);
             p.GainEnergy(1);
-            m.GoToRoll();
+            m.GoToBattle();
             Assert.IsTrue(m.PlayCard(p, 0));
             Assert.AreEqual(4, m.Dice.RollsLeft);
         }
@@ -160,7 +164,7 @@ namespace ZarDuello.Tests
             var m = NewMatch();
             var p = m.Players[0];
             Assert.IsTrue(m.SacrificeCard(p, 0));
-            Assert.IsTrue(m.GoToRoll()); // aşama değişti
+            Assert.IsTrue(m.GoToBattle()); // aşama değişti
             Assert.IsFalse(m.CanUndoSacrifice(p));
             Assert.IsFalse(m.UndoSacrifice(p));
             Assert.AreEqual(1, p.Energy);

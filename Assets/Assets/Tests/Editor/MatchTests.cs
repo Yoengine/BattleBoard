@@ -22,8 +22,9 @@ namespace ZarDuello.Tests
         {
             var m = NewMatch();
             Assert.AreEqual(Phase.Main1, m.Phase);
-            Assert.IsTrue(m.GoToRoll());
-            Assert.AreEqual(Phase.Roll, m.Phase);
+            Assert.IsTrue(m.GoToBattle());
+            Assert.AreEqual(Phase.Battle, m.Phase);
+            Assert.AreEqual(BattleStep.Roll, m.BattleStep);
             Assert.IsFalse(m.GoToAttack(), "atmadan saldırıya geçilemez");
             Assert.IsTrue(m.RollWithRng());
             Assert.IsTrue(m.GoToAttack());
@@ -38,14 +39,20 @@ namespace ZarDuello.Tests
         public void SwordAbility_DealsDamage_DefenseBlocksAndReflects()
         {
             var m = NewMatch();
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, F(1, 1, 1, 1, 3)); // 4 kılıç
             m.GoToAttack();
             Assert.Contains(0, m.AvailableAbilities());
             Assert.IsTrue(m.SelectAbility(0));
-            Assert.AreEqual(Phase.Defense, m.Phase);
+            Assert.AreEqual(Phase.Battle, m.Phase, "yetenek tepki penceresi kapanana kadar bekler");
+            Assert.AreEqual(PlayerState.DefaultMaxHp, m.Players[1].Hp);
+            Assert.IsTrue(m.Pass(m.Players[1]));
+            Assert.AreEqual(Phase.Defence, m.Phase);
             // savunma: 1 kalkan (2 engel), 1 kılıç (1 yansıtma)
             m.CompleteDefenseRoll(new[] { 0, 1, 2 }, F(2, 1, 3));
+            Assert.AreEqual(PlayerState.DefaultMaxHp, m.Players[1].Hp, "savunma tepki penceresinden sonra uygulanır");
+            Assert.IsTrue(m.Pass(m.Players[0]));
+            Assert.IsTrue(m.Pass(m.Players[1]));
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, m.Players[1].Hp); // 5 - 2
             Assert.AreEqual(PlayerState.DefaultMaxHp - 1, m.Players[0].Hp);
             Assert.AreEqual(Phase.Main2, m.Phase);
@@ -64,11 +71,11 @@ namespace ZarDuello.Tests
         }
 
         [Test]
-        public void Poison_TicksAtIncome_AndDecays()
+        public void Poison_TicksAtPre_AndDecays()
         {
             var m = NewMatch();
             m.Players[1].AddStatus(StatusType.Zehir, 3);
-            m.GoToRoll(); m.RollWithRng(); m.GoToAttack(); m.SkipAttack(); m.EndTurn();
+            m.GoToBattle(); m.RollWithRng(); m.GoToAttack(); m.SkipAttack(); m.EndTurn();
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, m.Players[1].Hp);
             Assert.AreEqual(2, m.Players[1].Status(StatusType.Zehir));
         }
@@ -78,7 +85,7 @@ namespace ZarDuello.Tests
         {
             var m = NewMatch();
             m.Players[0].AddStatus(StatusType.Sersemletme, 1);
-            m.GoToRoll();
+            m.GoToBattle();
             Assert.AreEqual(2, m.Dice.RollsLeft);
             Assert.AreEqual(0, m.Players[0].Status(StatusType.Sersemletme));
         }
@@ -90,23 +97,25 @@ namespace ZarDuello.Tests
             m.Players[1].TakeDamage(PlayerState.DefaultMaxHp - 5);
             PlayerState winner = null;
             m.GameEnded += w => winner = w;
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, F(2, 3, 4, 5, 6));
             m.GoToAttack();
             Assert.IsTrue(m.SelectAbility(5));
+            Assert.IsTrue(m.Pass(m.Players[1])); // savunulamaz: Defence zarı atılmadan hasar uygulanır
             Assert.AreEqual(Phase.GameOver, m.Phase);
             Assert.AreSame(m.Players[0], winner);
         }
 
         [Test]
-        public void HealAbility_DoesNotGoToDefense()
+        public void HealAbility_SkipsDefence()
         {
             var m = NewMatch();
             m.Players[0].TakeDamage(10);
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, F(3, 3, 3, 1, 2));
             m.GoToAttack();
             Assert.IsTrue(m.SelectAbility(2));
+            Assert.IsTrue(m.Pass(m.Players[1])); // rakibi hedeflemiyor: Defence atlanır
             Assert.AreEqual(Phase.Main2, m.Phase);
             Assert.AreEqual(PlayerState.DefaultMaxHp - 6, m.Players[0].Hp);
         }
