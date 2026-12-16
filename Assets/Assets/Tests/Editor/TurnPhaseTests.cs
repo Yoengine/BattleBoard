@@ -48,6 +48,7 @@ namespace ZarDuello.Tests
             m.CompleteDefenseRoll(new[] { 0, 1, 2 }, F(3, 3, 3)); // savunma zarı
             m.Pass(m.Players[0]);                                  // Defence tepkisi
             m.Pass(m.Players[1]);
+            m.Pass(m.Players[1]);                                  // Defence sonu
             Assert.IsTrue(m.EndTurn());
 
             CollectionAssert.AreEqual(new[]
@@ -210,6 +211,7 @@ namespace ZarDuello.Tests
             Assert.IsTrue(m.Pass(active));
             Assert.AreSame(passive, m.Controller);
             Assert.IsTrue(m.Pass(passive));
+            CloseLastCall(m, passive);
             Assert.AreEqual(Phase.Main2, m.Phase);
             Assert.AreEqual(PlayerState.DefaultMaxHp - 5, passive.Hp);
         }
@@ -222,6 +224,7 @@ namespace ZarDuello.Tests
             Assert.IsTrue(m.PlayCard(passive, 0)); // Siper: +4 engel
             Assert.AreSame(active, m.Controller);
             Assert.IsTrue(m.Pass(active));
+            CloseLastCall(m, passive);
             Assert.AreEqual(Phase.Main2, m.Phase);
             Assert.AreEqual(PlayerState.DefaultMaxHp - 1, passive.Hp);
         }
@@ -235,8 +238,33 @@ namespace ZarDuello.Tests
             Assert.IsTrue(m.PlayCard(passive, 0)); // Siper: +4 engel
             Assert.AreSame(active, m.Controller);
             Assert.IsTrue(m.Pass(active));
+            CloseLastCall(m, passive);
             Assert.AreEqual(Phase.Main2, m.Phase);
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, passive.Hp); // 7 - 4
+        }
+
+        /// <summary>Defence tepki penceresi kapandı: pasife son kez sorulur, o pas deyince savunma uygulanır.</summary>
+        private static void CloseLastCall(MatchController m, PlayerState passive)
+        {
+            Assert.AreEqual(Phase.Defence, m.Phase);
+            Assert.AreEqual(DefenceStep.LastCall, m.DefenceStep);
+            Assert.AreSame(passive, m.Controller);
+            Assert.IsTrue(m.Pass(passive));
+        }
+
+        [Test]
+        public void Defence_LastCall_PassiveCanStillPlayDefenceCard()
+        {
+            var m = AtDefenceResponse(out var active, out var passive);
+            m.Pass(active);
+            m.Pass(passive);                          // tepki penceresi kapandı
+            Assert.AreEqual(DefenceStep.LastCall, m.DefenceStep);
+            Assert.IsFalse(m.CanPlay(active, CardDatabase.KeskinKenar), "son söz yalnızca pasifte");
+            Assert.IsTrue(m.PlayCard(passive, 0));    // Siper: +4 engel
+            Assert.AreSame(passive, m.Controller, "kart oynasa da söz pasifte kalır");
+            Assert.IsTrue(m.Pass(passive));
+            Assert.AreEqual(Phase.Main2, m.Phase);
+            Assert.AreEqual(PlayerState.DefaultMaxHp - 1, passive.Hp);
         }
 
         [Test]

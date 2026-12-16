@@ -32,7 +32,8 @@ namespace ZarDuello.Core
     public enum DefenceStep
     {
         Roll,       // a) pasif savunma zarı atar
-        Response    // b) tepki penceresi; kapanınca savunma uygulanır
+        Response,   // b) tepki penceresi
+        LastCall    // c) son söz: pasife "savunma kartı oynayacak mısın?"; kapanınca savunma uygulanır
     }
 
     public static class PhaseInfo
@@ -439,9 +440,18 @@ namespace ZarDuello.Core
                 Log("Tepki penceresi kapandı, yetenek uygulanıyor.");
                 ApplyPendingAbility();
             }
+            else if (kind == ResponseKind.Defence)
+            {
+                // Defence sonu: pasif oyuncuya son kez savunma kartı sorulur.
+                Log("Tepki penceresi kapandı.");
+                DefenceStep = DefenceStep.LastCall;
+                Window = new ResponseWindow(ResponseKind.LastDefence, ActiveIndex);
+                Log($"Defence sonu: {Opponent.Name}, savunma kartı oynayacak mısın?");
+                RaisePhaseStepChanged();
+            }
             else
             {
-                Log("Tepki penceresi kapandı, savunma uygulanıyor.");
+                Log("Savunma uygulanıyor.");
                 ResolvePending(TotalBlock, Pending.Reflect);
             }
         }

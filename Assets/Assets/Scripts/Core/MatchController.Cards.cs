@@ -113,7 +113,7 @@ namespace ZarDuello.Core
             var timing = CurrentTimingFor(p);
             if (timing == CardTiming.None) { reason = "Şu an kart oynayamazsın."; return false; }
             if ((card.Timing & timing) == 0)
-            { reason = $"Bu kart şu an oynanamaz (oynanabildiği yer: {CardTimingInfo.Describe(card.Timing)})."; return false; }
+            { reason = $"{CardColorInfo.Name(card.Color)} kart şu an oynanamaz (oynanabildiği yer: {CardTimingInfo.Describe(card.Timing)})."; return false; }
             if (p.Energy < card.Cost) { reason = $"Yetersiz enerji ({p.Energy}/{card.Cost})."; return false; }
             foreach (var e in card.Effects)
             {
@@ -124,7 +124,8 @@ namespace ZarDuello.Core
                 }
                 if (e.Kind == CardEffectKind.PreventDamage)
                 {
-                    if (Pending == null || Pending.Outcome.Damage <= 0) { reason = "Engellenecek saldırı yok."; return false; }
+                    // Yalnızca saldırıya uğrayan (pasif) oyuncu hasar engelleyebilir.
+                    if (Pending == null || Pending.Outcome.Damage <= 0 || p != Opponent) { reason = "Engellenecek saldırı yok."; return false; }
                     if (Pending.Outcome.Unblockable) { reason = "Bu saldırı savunulamaz."; return false; }
                 }
             }

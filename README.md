@@ -22,7 +22,7 @@ Sırası gelen oyuncu **aktif**, diğeri **pasif** oyuncudur.
 | Income | Aktif oyuncu eli el limitine ulaşana kadar kart çeker (enerji kazanılmaz). |
 | Main 1 | Main 1 kartları oynanır, kart feda edilir. |
 | Battle | Zar at → (Battle kartları) → yetenek seç. Yetenek bekler, **tepki penceresi** açılır. |
-| Defence | Pasif savunma zarı atar → **tepki penceresi** → savunma ve hasar uygulanır. |
+| Defence | Pasif savunma zarı atar → **tepki penceresi** → pasife son kez "Savunma kartı oynayacak mısın?" → savunma ve hasar uygulanır. |
 | Main 2 | Main 2 kartları oynanır, kart feda edilir, tur bitirilir. |
 | End | Tur sonu efektleri; sıra rakibe geçer. |
 
@@ -30,10 +30,19 @@ Rakibi hedeflemeyen yetenekte (ör. yalnızca iyileştirme) Defence atlanır; sa
 
 **Tepki penceresi** (`Core/ResponseWindow.cs`): söz sahibine "Kart oynamak istiyor musun?" diye sorulur, cevap *Kart Oyna* ya da *Pas*'tır.
 - Battle: söz pasiften başlar. Kim oynarsa oynasın soru sonunda pasife döner; pasif pas deyince pencere kapanır ve yetenek uygulanır.
-- Defence: söz aktiften başlar. Pasif en az bir kez söz aldıktan sonra aktif pas derse (ya da aktif pas → pasif pas olursa) pencere kapanır ve savunma uygulanır.
+- Defence: söz aktiften başlar. Pasif en az bir kez söz aldıktan sonra aktif pas derse (ya da aktif pas → pasif pas olursa) pencere kapanır.
+  Ardından yalnızca pasife "Savunma kartı oynayacak mısın?" diye sorulur; kart oynarsa soru tekrarlanır, pas deyince savunma uygulanır.
 
-**Kart zamanlaması** (`CardTiming`): Main1, Main2, Battle, ResponseOwnTurn (tepki, kendi turun), ResponseFoeTurn (tepki, rakibin turu).
-Bayraklar birleştirilebilir; kartın oynanamadığı yerde arayüz nerede oynanabildiğini söyler.
+**Kart renkleri** (`CardColor`): kartın ne zaman oynanabileceğini rengi belirler.
+
+| Renk | Etiket | Kim / ne zaman | Kartlar |
+|---|---|---|---|
+| 🟢 Yeşil | ANA | Aktif oyuncu, Main 1 ve Main 2 | Ani Darbe, Zehirli Ok, Sersemletici Vuruş, Şifalı İksir, Panzehir, Hızlı Düşünce, Bileme Taşı, Demir Zırh, Bekçi Yemini, Hücum Emri, Zehir Kazanı, Kara Büyü |
+| 🔵 Mavi | SAVAŞ | Aktif oyuncu, Battle ve Defence (zar atarken ve tepki sırasında) | Keskin Kenar, Savaş Narası, Şans Tılsımı |
+| 🔴 Kırmızı | SAVUNMA | Battle ve Defence'ta aktif oyuncu, ayrıca pasif oyuncu tepki olarak | Siper, Sağlam Duruş, Kalkan Kaldır |
+
+Hasar engelleyen kartları yalnızca saldırıya uğrayan oyuncu oynayabilir. Renk içeride `CardTiming` bayraklarına çevrilir
+(Main1, Main2, Battle, ResponseOwnTurn, ResponseFoeTurn); kart oynanamadığında arayüz nerede oynanabildiğini söyler.
 
 ## Kahramanlar
 Her kahramanın 6 yeteneği ve destesine eklenen 2 özel kartı var.
@@ -43,8 +52,6 @@ Her kahramanın 6 yeteneği ve destesine eklenen 2 özel kartı var.
 | Sınır Bekçisi | Dengeli / savunmacı: kalkan, şifa, her şeyden biraz | Bekçi Yemini, Sağlam Duruş |
 | Kızıl Akıncı | Saldırgan: Kılıç ve Şimşek ile yüksek hasar, savunması zayıf | Savaş Narası, Hücum Emri |
 | Bataklık Cadısı | Zehir ve sersemletme ile yıpratma (Kurukafa, Yıldız) | Zehir Kazanı, Kara Büyü |
-
-Denge testi (`HeroTests.Balance_EveryHeroPair_WinRatesNotExtreme`) her kahraman çiftini bilgisayar vs bilgisayar 60 maç oynatır ve kazanma oranlarını log'a yazar.
 
 ## Masa düzeni
 Masa ortadan altın çizgili bir şeritle ikiye ayrılır; zar tepsisi şeridin ortasındadır. Her oyuncunun kendi yarısında

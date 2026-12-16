@@ -65,6 +65,7 @@ namespace ZarDuello.Tests
             m.CompleteDefenseRoll(new[] { 0, 1, 2 }, new[] { DiceFace.Kalp, DiceFace.Kalp, DiceFace.Kalp });
             Assert.IsTrue(m.Pass(m.Players[0]));
             Assert.IsTrue(m.Pass(def));
+            Assert.IsTrue(m.Pass(def)); // Defence sonu
             Assert.AreEqual(PlayerState.DefaultMaxHp - 3, def.Hp);
         }
 
@@ -75,11 +76,12 @@ namespace ZarDuello.Tests
             var p = m.Players[0];
             p.GainEnergy(10);
             p.Hand.Clear();
-            p.Hand.Add(CardDatabase.KeskinKenar);
             p.Hand.Add(CardDatabase.BilemeTasi);
-            Assert.IsTrue(m.PlayCard(p, 0));
-            Assert.IsTrue(m.PlayCard(p, 0));
+            p.Hand.Add(CardDatabase.KeskinKenar);
+            Assert.IsTrue(m.PlayCard(p, 0));   // Bileme Taşı (yeşil, Main)
+            Assert.IsFalse(m.CanPlay(p, CardDatabase.KeskinKenar), "mavi kart Main'de oynanmaz");
             m.GoToBattle();
+            Assert.IsTrue(m.PlayCard(p, 0));   // Keskin Kenar (mavi, Battle)
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kalp, DiceFace.Kalp });
             m.GoToAttack();
             m.SelectAbility(0); // 3 + 2 + 1
@@ -149,13 +151,13 @@ namespace ZarDuello.Tests
             var m = NewMatch();
             var p = m.Players[0];
             p.Hand.Clear();
-            p.Hand.Add(CardDatabase.KeskinKenar);
+            p.Hand.Add(CardDatabase.HizliDusunce);
             p.Hand.Add(CardDatabase.SifaliIksir);
             Assert.IsTrue(m.SacrificeCard(p, 1));
-            Assert.IsTrue(m.PlayCard(p, 0)); // 1 enerji harcandı
+            Assert.IsTrue(m.PlayCard(p, 0)); // 1 enerji harcandı (2 kart çekildi)
             Assert.IsFalse(m.CanUndoSacrifice(p));
             Assert.IsFalse(m.UndoSacrifice(p));
-            Assert.AreEqual(0, p.Hand.Count);
+            Assert.AreEqual(2, p.Hand.Count);
         }
 
         [Test]
@@ -190,6 +192,41 @@ namespace ZarDuello.Tests
             m.Draw(p, 2);
             Assert.AreEqual(2, p.Hand.Count);
             Assert.AreEqual(0, p.Discard.Count);
+        }
+
+        // ------------------------------------------------------------ renkler
+
+        [Test]
+        public void Colors_DefineWhoAndWhen()
+        {
+            var m = NewMatch();
+            var active = m.Players[0];
+            var passive = m.Players[1];
+            active.GainEnergy(10);
+            passive.GainEnergy(10);
+
+            // Main 1: yalnızca aktifin yeşil kartları.
+            Assert.IsTrue(m.CanPlay(active, CardDatabase.AniDarbe));
+            Assert.IsFalse(m.CanPlay(active, CardDatabase.KeskinKenar));
+            Assert.IsFalse(m.CanPlay(active, CardDatabase.Siper));
+            Assert.IsFalse(m.CanPlay(passive, CardDatabase.KalkanKaldir));
+
+            // Battle: aktifin mavi kartları.
+            m.GoToBattle();
+            Assert.IsTrue(m.CanPlay(active, CardDatabase.SansTilsimi));
+            Assert.IsTrue(m.CanPlay(active, CardDatabase.KalkanKaldir), "kırmızı aktifken de oynanır");
+            Assert.IsFalse(m.CanPlay(active, CardDatabase.AniDarbe));
+            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kilic, DiceFace.Kalp });
+            m.GoToAttack();
+            m.SelectAbility(0);
+
+            // Tepki: pasif kırmızı oynar, mavi oynayamaz; aktif kendi saldırısını engelleyemez.
+            Assert.IsTrue(m.CanPlay(passive, CardDatabase.KalkanKaldir));
+            Assert.IsFalse(m.CanPlay(passive, CardDatabase.KeskinKenar));
+            Assert.IsTrue(m.Pass(passive));
+            m.CompleteDefenseRoll(new[] { 0, 1, 2 }, new[] { DiceFace.Kalp, DiceFace.Kalp, DiceFace.Kalp });
+            Assert.IsTrue(m.CanPlay(active, CardDatabase.KeskinKenar));
+            Assert.IsFalse(m.CanPlay(active, CardDatabase.Siper));
         }
     }
 }
