@@ -96,6 +96,13 @@ namespace ZarDuello.Core
             Notify();
         }
 
+        /// <summary>Kullanılmayan enerji yok olur.</summary>
+        public void ResetEnergy()
+        {
+            Energy = 0;
+            Notify();
+        }
+
         public bool SpendEnergy(int amount)
         {
             if (amount > Energy) return false;
