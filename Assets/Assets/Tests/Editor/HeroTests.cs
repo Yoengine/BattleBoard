@@ -39,6 +39,15 @@ namespace ZarDuello.Tests
         }
 
         [Test]
+        public void Computer_PicksDifferentHero()
+        {
+            var rng = new SystemRandom(11);
+            foreach (var h in HeroDatabase.All)
+                for (int i = 0; i < 20; i++)
+                    Assert.AreNotSame(h, AiBrain.ChooseHero(h, rng));
+        }
+
+        [Test]
         public void Ai_HoldsForHeroSpecificAbility()
         {
             // Kızıl Akıncı: 2 Kılıç + 2 Şimşek zaten "Çifte Hücum"; tutulan zarlar bu dördünü korumalı.

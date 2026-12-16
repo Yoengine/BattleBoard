@@ -27,6 +27,14 @@ namespace ZarDuello.Core
             public override string ToString() => $"{Type}({Index})";
         }
 
+        /// <summary>Bilgisayarın kahramanı: rakibinkinden farklı kahramanlardan rastgele biri.</summary>
+        public static HeroDef ChooseHero(HeroDef opponentHero, IRandom rng)
+        {
+            var options = new List<HeroDef>();
+            foreach (var h in HeroDatabase.All) if (h != opponentHero) options.Add(h);
+            return options[rng.Range(0, options.Count)];
+        }
+
         /// <summary>Karar veren oyuncu (Controller) için sıradaki tek eylem.</summary>
         public static AiAction Decide(MatchController m)
         {
