@@ -31,9 +31,9 @@ namespace ZarDuello.Game
             _audio = gameObject.AddComponent<AudioSource>();
 
             // Kahramanlar seçim ekranından GameSession üzerinden gelir.
-            var p1 = new PlayerState(0, GameSession.Player1Name, GameSession.Player1Hero ?? HeroDatabase.SinirBekcisi);
+            var p1 = new PlayerState(0, GameSession.Player1Name, GameSession.Player1Hero ?? HeroDatabase.ColTuccari);
             var p2 = new PlayerState(1, GameSession.Mode == GameMode.VsComputer ? "Bilgisayar" : GameSession.Player2Name,
-                GameSession.Player2Hero ?? HeroDatabase.SinirBekcisi);
+                GameSession.Player2Hero ?? HeroDatabase.ColTuccari);
             Match = new MatchController(p1, p2);
             if (GameSession.Mode == GameMode.VsComputer) _ai = ComputerPlayerFactory.Create(this, p2);
 
@@ -172,7 +172,7 @@ namespace ZarDuello.Game
             if (Busy) return false;
             var idx = Match.BeginDefenseRoll();
             if (idx.Length == 0) return false;
-            Tray.SetActiveCount(MatchController.DefenseDiceCount);
+            Tray.SetActiveCount(Match.DefenseDice.Count);
             Tray.SetAtlas(HeroVisuals.DiceAtlas(_assets, Match.Opponent.Hero));
             Tray.ClearHeld();
             Tray.Roll(idx, SideOf(Match.Opponent), (i, f) => Match.CompleteDefenseRoll(i, f));
@@ -180,7 +180,18 @@ namespace ZarDuello.Game
             return true;
         }
 
-        public bool DoEndTurn() => !Busy && Match.EndTurn();
+        public bool DoEndTurn(System.Collections.Generic.IList<int> discard = null) => !Busy && Match.EndTurn(discard);
+
+        /// <summary>İnsan oyuncu turu bitiriyor: el sınırını aşıyorsa atılacak kartları seçer.</summary>
+        private void OnEndTurnClicked()
+        {
+            var p = Match.Active;
+            int over = Match.HandOverflow(p);
+            if (over == 0) { DoEndTurn(); return; }
+            MageFlow.AskCards(this, _hud, p, $"El sınırı {MatchController.HandLimitOf(p)}: atılacak {over} kartı seç", over, over,
+                picked => { _hud.HideChoice(); _dirty = true; DoEndTurn(picked); });
+            _dirty = true;
+        }
 
         /// <summary>Tepki penceresinde söz sahibi kart oynamıyor.</summary>
         public bool DoPass() => !Busy && Match.InResponse && Match.Pass(Match.Controller);
@@ -241,7 +252,7 @@ namespace ZarDuello.Game
                     else if (Match.BattleStep == BattleStep.Ability) DoSkipAttack();
                     break;
                 case Phase.Defence: DoDefenseRoll(); break;
-                case Phase.Main2: DoEndTurn(); break;
+                case Phase.Main2: OnEndTurnClicked(); break;
             }
         }
 

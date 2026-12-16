@@ -49,9 +49,27 @@ def book(d, cx, cy, r, col):
     d.polygon([(cx + r, cy - r*.6), (cx, cy - r*.4), (cx, cy + r*.8), (cx + r, cy + r*.6)], fill=col)
     d.line([(cx, cy - r*.4), (cx, cy + r*.8)], fill=(250, 246, 236, 255), width=int(r*.08))
 
+def coin(d, cx, cy, r, col):
+    d.ellipse([cx - r*.8, cy - r*.8, cx + r*.8, cy + r*.8], fill=col)
+    d.ellipse([cx - r*.55, cy - r*.55, cx + r*.55, cy + r*.55], outline=(255, 235, 150, 255), width=int(r*.08))
+
+def drop(d, cx, cy, r, col):
+    # Vaha: su damlası.
+    d.ellipse([cx - r*.6, cy - r*.1, cx + r*.6, cy + r*.9], fill=col)
+    d.polygon([(cx, cy - r), (cx + r*.55, cy + r*.25), (cx - r*.55, cy + r*.25)], fill=col)
+
+def camel(d, cx, cy, r, col):
+    d.ellipse([cx - r*.7, cy - r*.2, cx + r*.5, cy + r*.35], fill=col)          # gövde
+    d.ellipse([cx - r*.45, cy - r*.55, cx + r*.05, cy + r*.05], fill=col)       # hörgüç
+    d.polygon([(cx + r*.35, cy), (cx + r*.6, cy - r*.6), (cx + r*.75, cy - r*.55), (cx + r*.5, cy + r*.1)], fill=col)  # boyun
+    d.ellipse([cx + r*.55, cy - r*.75, cx + r*.95, cy - r*.5], fill=col)        # baş
+    for x in (-.55, -.3, .15, .38):
+        d.rectangle([cx + r*x, cy + r*.25, cx + r*(x + .1), cy + r*.9], fill=col)  # bacaklar
+
 # kahraman id → (dizilim, sembol çizimleri ve renkleri: a, b, c, d)
 HEROES = {
     "kizil_akinci": ("aaabbc", [(sword, (200, 60, 60)), (heart, (220, 80, 120)), (bolt, (240, 170, 30))]),
+    "col_tuccari": ("aabccd", [(sword, (110, 110, 125)), (coin, (225, 170, 30)), (drop, (40, 140, 210)), (camel, (170, 115, 60))]),
     "bataklik_cadisi": ("aabbcd", [(flame, (225, 90, 30)), (circle, (30, 140, 140)), (magic_shield, (120, 60, 190)), (book, (110, 75, 45))]),
 }
 

@@ -23,10 +23,12 @@ namespace ZarDuello.Game
         private readonly Text _name, _hp, _energy, _deck, _discard, _bonus;
         private readonly Button[] _abilityButtons;
         private readonly Image[] _abilityBacks;
-        // Durum daireleri: Zehir, Sersemletme, Kalkan ve büyücünün tokenleri (Koruma, Ateş, Büyü Çemberi).
-        private static readonly StatusType[] StatusOrder =
-            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
+        // Durum daireleri: ilk üçü Zehir, Sersemletme, Kalkan; son üçü o an elde olan diğer efekt ve tokenler.
+        private static readonly StatusType[] FixedStatuses = { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan };
+        private static readonly StatusType[] ExtraStatuses =
+            { StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi, StatusType.Kervan, StatusType.Su, StatusType.Kasirga };
         private readonly Text[] _statusCounts = new Text[6];
+        private readonly Text[] _statusLabels = new Text[6];
         private readonly Image[] _statusDim = new Image[6];
         private Image _passiveBack;
         private readonly Image _activeFrame;
@@ -130,14 +132,15 @@ namespace ZarDuello.Game
 
             // Durum efektleri: ilk üç daire Zehir, Sersemletme, Kalkan; sonraki üçü tokenler.
             float[] cx = { 615, 800, 985, 1170, 1355, 1540 };
-            for (int i = 0; i < StatusOrder.Length; i++)
+            for (int i = 0; i < 6; i++)
             {
                 if (i >= 3)
                 {
-                    // Token dairelerinin baskılı ikonu yok: adı yazılır.
-                    var label = Ui.Text("Token", Root, MatchController.StatusName(StatusOrder[i]), 22, new Color(0.95f, 0.85f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                    // Token dairelerinin baskılı ikonu yok: adı yazılır (Refresh'te doldurulur).
+                    var label = Ui.Text("Token", Root, "", 22, new Color(0.95f, 0.85f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
                     Place(label.rectTransform, cx[i] - 72, 830, 144, 60);
                     label.raycastTarget = false;
+                    _statusLabels[i] = label;
                 }
                 var dim = Ui.Image("Soluk", Root, new Color(0.08f, 0.07f, 0.1f, 0.7f));
                 Place(dim.rectTransform, cx[i] - 72, 803, 144, 144);
@@ -195,14 +198,36 @@ namespace ZarDuello.Game
             if (p.PermanentDamageBonus > 0) bonus += $"Kalıcı hasar +{p.PermanentDamageBonus}\n";
             if (p.PermanentBlockBonus > 0) bonus += $"Kalıcı engel +{p.PermanentBlockBonus}\n";
             if (p.BonusRollsThisTurn > 0) bonus += $"Ek atış +{p.BonusRollsThisTurn}";
-            _bonus.text = bonus;
-
-            for (int i = 0; i < StatusOrder.Length; i++)
+            for (int i = 0; i < 3; i++)
             {
-                int n = p.Status(StatusOrder[i]);
+                int n = p.Status(FixedStatuses[i]);
                 _statusCounts[i].text = n > 0 ? n.ToString() : "";
                 _statusDim[i].enabled = n == 0;
             }
+            // Son üç daire: sahip olunan diğer efektler sırayla; sığmayanlar bonus yazısına eklenir.
+            int slot = 3;
+            foreach (var st in ExtraStatuses)
+            {
+                int n = p.Status(st);
+                if (n <= 0) continue;
+                if (slot < 6)
+                {
+                    _statusLabels[slot].text = MatchController.StatusName(st);
+                    _statusCounts[slot].text = n.ToString();
+                    _statusDim[slot].enabled = false;
+                    slot++;
+                }
+                else bonus += $"\n{MatchController.StatusName(st)} {n}";
+            }
+            for (; slot < 6; slot++)
+            {
+                _statusLabels[slot].text = "";
+                _statusCounts[slot].text = "";
+                _statusDim[slot].enabled = true;
+            }
+            int limit = MatchController.HandLimitOf(p);
+            if (limit != p.Hero.HandLimit) bonus += $"\nEl sınırı {limit}";
+            _bonus.text = bonus.Trim();
 
             if (_passiveBack != null)
                 _passiveBack.color = match.CanNudgeDice(p) ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f);

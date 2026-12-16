@@ -127,8 +127,7 @@ namespace ZarDuello.Game
 
         // ------------------------------------------------------ durum efektleri
 
-        private static readonly StatusType[] Statuses =
-            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
+        private static StatusType[] Statuses => MatchController.AllStatuses;
 
         private void AskStatus()
         {

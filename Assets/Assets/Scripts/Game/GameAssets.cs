@@ -35,6 +35,8 @@ namespace ZarDuello.Game
         public Texture2D diceAtlasKizilAkinci;
         [Tooltip("Büyücünün zarı: 1-2 Ateş, 3-4 Çember, 5 Kalkan, 6 Kitap")]
         public Texture2D diceAtlasBataklikCadisi;
+        [Tooltip("Çöl Tüccarı'nın zarı: 1-2 Hançer, 3 Altın, 4-5 Vaha, 6 Deve")]
+        public Texture2D diceAtlasColTuccari;
 
         [Header("Sesler")]
         public AudioClip[] diceThrow;

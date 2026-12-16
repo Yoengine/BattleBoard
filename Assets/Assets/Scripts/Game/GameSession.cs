@@ -15,8 +15,8 @@ namespace ZarDuello.Game
         public static string Player1Name = "Oyuncu 1";
         public static string Player2Name = "Oyuncu 2";
         /// <summary>Seçilen kahramanlar. Seçim ekranı atlanırsa (ör. sahne doğrudan açılırsa) Sınır Bekçisi.</summary>
-        public static HeroDef Player1Hero = HeroDatabase.SinirBekcisi;
-        public static HeroDef Player2Hero = HeroDatabase.SinirBekcisi;
+        public static HeroDef Player1Hero = HeroDatabase.ColTuccari;
+        public static HeroDef Player2Hero = HeroDatabase.ColTuccari;
 
         public const string MenuScene = "AnaMenu";
         public const string GameScene = "Oyun";
