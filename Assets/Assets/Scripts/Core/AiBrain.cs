@@ -27,6 +27,14 @@ namespace ZarDuello.Core
             public override string ToString() => $"{Type}({Index})";
         }
 
+        /// <summary>Bilgisayarın kahramanı: rakibinkinden farklı kahramanlardan rastgele biri.</summary>
+        public static HeroDef ChooseHero(HeroDef opponentHero, IRandom rng)
+        {
+            var options = new List<HeroDef>();
+            foreach (var h in HeroDatabase.All) if (h != opponentHero) options.Add(h);
+            return options[rng.Range(0, options.Count)];
+        }
+
         /// <summary>Karar veren oyuncu (Controller) için sıradaki tek eylem.</summary>
         public static AiAction Decide(MatchController m)
         {
@@ -126,54 +134,116 @@ namespace ZarDuello.Core
 
         // ------------------------------------------------------------------ zar
 
+        /// <summary>Bu değerdeki bir yetenek varsa atmayı bırakır.</summary>
+        public const float GoodEnoughValue = 5f;
+
         /// <summary>Atmayı bırakmak için yeterince iyi bir sonuç var mı?</summary>
         public static bool GoodEnough(MatchController m)
         {
             BestAbility(m, out float v);
-            return v >= 5f;
+            return v >= GoodEnoughValue;
         }
 
-        /// <summary>Hangi zarların tutulacağı. Seri ya da en kalabalık yüze göre karar verir.</summary>
-        public static bool[] ChooseHolds(MatchController m)
+        /// <summary>Plan başına yapılan sanal deneme sayısı.</summary>
+        public const int HoldSamples = 60;
+
+        /// <summary>
+        /// Bir tutma planı: ya belirli yüzleri topla (üçlü, ful, "2 X + 2 Y" için)
+        /// ya da bir seri penceresindeki her değerden bir zar tut.
+        /// </summary>
+        private sealed class HoldPlan
         {
-            var values = m.Dice.Values;
-            var holds = new bool[values.Length];
-            var r = new DiceResult(values);
+            public bool[] Faces;        // yüz planı: tutulacak yüzler (indeks 1..6)
+            public int WindowStart;     // seri planı: penceredeki ilk değer (0 = seri planı değil)
+            public int WindowLength;
 
-            // Seri adayı: 1-5 ya da 2-6 penceresinde kaç farklı değer var?
-            int bestStart = 1, bestDistinct = 0;
-            for (int start = 1; start <= 2; start++)
+            public bool[] Keep(DiceFace[] values)
             {
-                int d = 0;
-                for (int f = start; f < start + 5; f++) if (r.Count((DiceFace)f) > 0) d++;
-                if (d > bestDistinct) { bestDistinct = d; bestStart = start; }
-            }
-
-            // Aynı yüz adayı: Kalp yalnızca can azken değerli.
-            DiceFace bestFace = DiceFace.Kilic;
-            float bestScore = -1;
-            foreach (DiceFace f in new[] { DiceFace.Kilic, DiceFace.Kurukafa, DiceFace.Kalkan, DiceFace.Kalp })
-            {
-                float w = f == DiceFace.Kilic ? 1.1f : f == DiceFace.Kurukafa ? 1.05f : f == DiceFace.Kalkan ? 0.9f
-                    : (m.Active.Hp < m.Active.MaxHp * 0.6f ? 1.15f : 0.5f);
-                float score = r.Count(f) * w;
-                if (score > bestScore) { bestScore = score; bestFace = f; }
-            }
-
-            if (bestDistinct >= 4 && r.Count(bestFace) < 4)
-            {
+                var holds = new bool[values.Length];
                 var taken = new bool[7];
                 for (int i = 0; i < values.Length; i++)
                 {
                     int f = (int)values[i];
-                    if (f >= bestStart && f < bestStart + 5 && !taken[f]) { taken[f] = true; holds[i] = true; }
+                    if (Faces != null) holds[i] = Faces[f];
+                    else if (f >= WindowStart && f < WindowStart + WindowLength && !taken[f]) { taken[f] = true; holds[i] = true; }
+                }
+                return holds;
+            }
+        }
+
+        /// <summary>
+        /// Hangi zarların tutulacağı. Kahramandan bağımsızdır: her plan için kalan atış hakları
+        /// HoldSamples kez sanal olarak oynanır (her atıştan sonra plana uyan zarlar tutulur) ve
+        /// kahramanın yetenekleriyle ulaşılan ortalama değer hesaplanır. En iyi planın tuttuğu zarlar döner.
+        /// </summary>
+        public static bool[] ChooseHolds(MatchController m)
+        {
+            var values = m.Dice.Values;
+            var self = m.Active;
+            int rollsLeft = Math.Max(1, m.Dice.RollsLeft);
+            int seed = SeedOf(values);
+
+            bool[] best = new bool[values.Length];
+            float bestScore = float.MinValue;
+            foreach (var plan in Plans())
+            {
+                // Her plan aynı sanal zar dizisiyle denenir: karşılaştırma şansa değil plana bağlı olur.
+                // Sabit tohum sayesinde aynı durumda hep aynı karar verilir (testler için).
+                var rng = new Random(seed);
+                float score = 0;
+                for (int s = 0; s < HoldSamples; s++) score += Simulate(self, values, plan, rollsLeft, rng);
+                if (score > bestScore + 0.001f) { bestScore = score; best = plan.Keep(values); }
+            }
+            return best;
+        }
+
+        /// <summary>Denenecek planlar: tek yüz, iki yüz ve seri pencereleri.</summary>
+        private static IEnumerable<HoldPlan> Plans()
+        {
+            for (int f = 1; f <= 6; f++)
+            {
+                var one = new bool[7]; one[f] = true;
+                yield return new HoldPlan { Faces = one };
+                for (int g = f + 1; g <= 6; g++)
+                {
+                    var two = new bool[7]; two[f] = true; two[g] = true;
+                    yield return new HoldPlan { Faces = two };
                 }
             }
-            else
+            foreach (var w in new[] { (1, 5), (2, 5), (1, 4), (2, 4), (3, 4) })
+                yield return new HoldPlan { WindowStart = w.Item1, WindowLength = w.Item2 };
+        }
+
+        /// <summary>Planı kalan atışlar boyunca uygular; yeterince iyi sonuca ulaşınca durur.</summary>
+        private static float Simulate(PlayerState self, DiceFace[] start, HoldPlan plan, int rolls, Random rng)
+        {
+            var faces = (DiceFace[])start.Clone();
+            float value = 0;
+            for (int r = 0; r < rolls; r++)
             {
-                for (int i = 0; i < values.Length; i++) holds[i] = values[i] == bestFace;
+                var holds = plan.Keep(faces);
+                for (int i = 0; i < faces.Length; i++)
+                    if (!holds[i]) faces[i] = (DiceFace)rng.Next(1, 7);
+                value = BestValue(self, new DiceResult(faces));
+                if (value >= GoodEnoughValue) break;
             }
-            return holds;
+            return value;
+        }
+
+        /// <summary>Bu zar sonucuyla kullanılabilecek en değerli yeteneğin değeri (yoksa 0).</summary>
+        public static float BestValue(PlayerState self, DiceResult r)
+        {
+            float best = 0;
+            foreach (var a in self.Hero.Abilities)
+                if (a.IsMet(r)) best = Math.Max(best, AbilityValue(self, a.Resolve(r)));
+            return best;
+        }
+
+        private static int SeedOf(DiceFace[] values)
+        {
+            int seed = 17;
+            foreach (var v in values) seed = seed * 7 + (int)v;
+            return seed;
         }
 
         // ---------------------------------------------------------------- kartlar

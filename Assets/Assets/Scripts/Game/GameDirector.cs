@@ -29,8 +29,10 @@ namespace ZarDuello.Game
             Tray = tray;
             _audio = gameObject.AddComponent<AudioSource>();
 
-            var p1 = new PlayerState(0, GameSession.Player1Name, HeroDatabase.SinirBekcisi);
-            var p2 = new PlayerState(1, GameSession.Mode == GameMode.VsComputer ? "Bilgisayar" : GameSession.Player2Name, HeroDatabase.SinirBekcisi);
+            // Kahramanlar seçim ekranından GameSession üzerinden gelir.
+            var p1 = new PlayerState(0, GameSession.Player1Name, GameSession.Player1Hero ?? HeroDatabase.SinirBekcisi);
+            var p2 = new PlayerState(1, GameSession.Mode == GameMode.VsComputer ? "Bilgisayar" : GameSession.Player2Name,
+                GameSession.Player2Hero ?? HeroDatabase.SinirBekcisi);
             Match = new MatchController(p1, p2);
             if (GameSession.Mode == GameMode.VsComputer) _ai = ComputerPlayerFactory.Create(this, p2);
 

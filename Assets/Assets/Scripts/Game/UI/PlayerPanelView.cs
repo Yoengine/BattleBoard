@@ -39,7 +39,8 @@ namespace ZarDuello.Game
             board.raycastTarget = false;
 
             // Portre alanı: baskılı yazıyı ört; kahraman adı ve unvanı (portre görseli sonradan eklenecek).
-            var portrait = Ui.Image("Portre", Root, new Color(0.12f, 0.11f, 0.16f, 1f));
+            // Portre görseli gelene kadar kahramanın renginde koyu bir yer tutucu.
+            var portrait = Ui.Image("Portre", Root, Color.Lerp(new Color(0.12f, 0.11f, 0.16f), HeroVisuals.Color(player.Hero), 0.45f));
             Place(portrait.rectTransform, 52, 52, 376, 476);
             portrait.raycastTarget = false;
             _name = Ui.Text("Ad", Root, player.Name, 30, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);

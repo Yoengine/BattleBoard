@@ -106,6 +106,27 @@ namespace ZarDuello.Core
         public static readonly CardDef DemirZirh = new CardDef("demir_zirh", "Demir Zırh", CardType.Gelistirme, 3, CardTiming.Main,
             "Kalıcı: savunmada +1 engel.", E(CardEffectKind.PermanentBlock, 1));
 
+        // --- Kahramana özel kartlar (yalnızca o kahramanın destesine girer) ---
+
+        // Sınır Bekçisi
+        public static readonly CardDef BekciYemini = new CardDef("bekci_yemini", "Bekçi Yemini", CardType.Savunma, 2, CardTiming.Main,
+            "2 Kalkan ve 2 can kazan.", E(CardEffectKind.Shield, 2), E(CardEffectKind.Heal, 2));
+        public static readonly CardDef SaglamDurus = new CardDef("saglam_durus", "Sağlam Duruş", CardType.Savunma, 1, CardTiming.Defense,
+            "Savunmada: bu saldırıdan 3 hasar engelle.", E(CardEffectKind.PreventDamage, 3));
+
+        // Kızıl Akıncı
+        public static readonly CardDef SavasNarasi = new CardDef("savas_narasi", "Savaş Narası", CardType.Saldiri, 1, MainOrRoll,
+            "Sonraki saldırına +3 hasar.", E(CardEffectKind.NextAttackBonus, 3));
+        public static readonly CardDef HucumEmri = new CardDef("hucum_emri", "Hücum Emri", CardType.Saldiri, 2, CardTiming.Main,
+            "Rakibe 2 hasar ver, sonraki saldırına +2 hasar.", E(CardEffectKind.DirectDamage, 2), E(CardEffectKind.NextAttackBonus, 2));
+
+        // Bataklık Cadısı
+        public static readonly CardDef ZehirKazani = new CardDef("zehir_kazani", "Zehir Kazanı", CardType.Saldiri, 2, CardTiming.Main,
+            "Rakibe 2 Zehir, 1 kart çek.", E(CardEffectKind.Poison, 2), E(CardEffectKind.Draw, 1));
+        public static readonly CardDef KaraBuyu = new CardDef("kara_buyu", "Kara Büyü", CardType.Saldiri, 1, CardTiming.Main,
+            "Rakibe 1 Zehir ve Sersemletme.", E(CardEffectKind.Poison, 1), E(CardEffectKind.Stun, 1));
+
+        /// <summary>Ortak kartlar (kahramana özel kartlar hariç).</summary>
         public static IEnumerable<CardDef> All => new[]
         {
             KeskinKenar, AniDarbe, ZehirliOk, SersemleticiVurus, KalkanKaldir, Siper,
@@ -120,6 +141,14 @@ namespace ZarDuello.Core
             Add(KalkanKaldir, 3); Add(Siper, 2);
             Add(SansTilsimi, 2); Add(SifaliIksir, 2); Add(Panzehir, 1); Add(HizliDusunce, 1);
             Add(BilemeTasi, 1); Add(DemirZirh, 1);
+            return deck;
+        }
+
+        /// <summary>Kahramanın destesi: ortak başlangıç destesi + her özel karttan 1 tane.</summary>
+        public static List<CardDef> DeckFor(HeroDef hero)
+        {
+            var deck = StarterDeck();
+            if (hero != null) deck.AddRange(hero.SignatureCards);
             return deck;
         }
     }

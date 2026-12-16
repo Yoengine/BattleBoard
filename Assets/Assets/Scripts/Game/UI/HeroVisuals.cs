@@ -1,0 +1,46 @@
+using UnityEngine;
+using UnityEngine.UI;
+using ZarDuello.Core;
+
+namespace ZarDuello.Game
+{
+    /// <summary>
+    /// Kahramanların görsel bilgileri. Portre görselleri henüz yok: şimdilik her kahramanın
+    /// kendi renginde, baş harfleri yazan yer tutucu kullanılır.
+    /// </summary>
+    public static class HeroVisuals
+    {
+        public static Color Color(HeroDef hero)
+        {
+            switch (hero?.Id)
+            {
+                case "kizil_akinci": return new Color(0.62f, 0.16f, 0.14f);
+                case "bataklik_cadisi": return new Color(0.22f, 0.45f, 0.24f);
+                default: return new Color(0.2f, 0.32f, 0.55f); // Sınır Bekçisi
+            }
+        }
+
+        /// <summary>Yer tutucu portrede görünen baş harfler (ör. "SB").</summary>
+        public static string Initials(HeroDef hero)
+        {
+            if (hero == null) return "?";
+            string s = "";
+            foreach (var word in hero.Name.Split(' ')) if (word.Length > 0) s += char.ToUpperInvariant(word[0]);
+            return s;
+        }
+
+        /// <summary>Renkli yer tutucu portre (dolgu + baş harfler).</summary>
+        public static RectTransform Portrait(Transform parent, HeroDef hero, int fontSize)
+        {
+            var bg = Ui.Image("Portre", parent, Color(hero));
+            bg.raycastTarget = false;
+            var frame = bg.gameObject.AddComponent<Outline>();
+            frame.effectColor = Ui.Gold;
+            frame.effectDistance = new Vector2(3, -3);
+            var t = Ui.Text("Baş Harfler", bg.transform, Initials(hero), fontSize, new UnityEngine.Color(1, 1, 1, 0.85f),
+                TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Stretch();
+            return bg.rectTransform;
+        }
+    }
+}
