@@ -12,7 +12,8 @@ namespace ZarDuello.Core
         {
             public readonly CardActionKind Kind;
             public readonly int HandIndex;
-            public CardAction(CardActionKind kind, int index) { Kind = kind; HandIndex = index; }
+            public readonly CardTarget Target;   // hedef seçtiren kartlarda seçilen hedef
+            public CardAction(CardActionKind kind, int index, CardTarget target = null) { Kind = kind; HandIndex = index; Target = target; }
             public static readonly CardAction None = new CardAction(CardActionKind.None, -1);
         }
 
@@ -23,7 +24,9 @@ namespace ZarDuello.Core
             public readonly ActionType Type;
             public readonly int Index;
             public readonly bool[] Holds;
-            public AiAction(ActionType type, int index = -1, bool[] holds = null) { Type = type; Index = index; Holds = holds; }
+            public readonly CardTarget Target;
+            public AiAction(ActionType type, int index = -1, bool[] holds = null, CardTarget target = null)
+            { Type = type; Index = index; Holds = holds; Target = target; }
             public override string ToString() => $"{Type}({Index})";
         }
 
@@ -47,7 +50,7 @@ namespace ZarDuello.Core
             if (m.Window != null)
             {
                 var c = ChooseCardAction(m, self);
-                if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex);
+                if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex, null, c.Target);
                 if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
                 return new AiAction(ActionType.Pass);
             }
@@ -58,7 +61,7 @@ namespace ZarDuello.Core
                 case Phase.Main2:
                 {
                     var c = ChooseCardAction(m, self);
-                    if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex);
+                    if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex, null, c.Target);
                     if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
                     return new AiAction(m.Phase == Phase.Main1 ? ActionType.GoToBattle : ActionType.EndTurn);
                 }
@@ -67,12 +70,10 @@ namespace ZarDuello.Core
                     if (!m.Dice.HasRolled) return new AiAction(ActionType.Roll);
                     if (GoodEnough(m) || !m.Dice.CanRoll)
                     {
-                        // Son çare: atış hakkı bittiyse ve iyi değilse ek atış kartı dene.
-                        if (!GoodEnough(m) && m.Dice.RollsLeft == 0)
-                        {
-                            var c = ChooseCardAction(m, self);
-                            if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex);
-                        }
+                        // Atış bitti (ya da sonuç iyi): zarları kartla iyileştirmeyi dene.
+                        var c = ChooseCardAction(m, self);
+                        if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex, null, c.Target);
+                        if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
                         return new AiAction(ActionType.GoToAttack);
                     }
                     var holds = ChooseHolds(m);
@@ -99,7 +100,7 @@ namespace ZarDuello.Core
             var self = m.Controller;
             switch (a.Type)
             {
-                case ActionType.PlayCard: return m.PlayCard(self, a.Index);
+                case ActionType.PlayCard: return m.PlayCard(self, a.Index, a.Target);
                 case ActionType.Sacrifice: return m.SacrificeCard(self, a.Index);
                 case ActionType.GoToBattle: return m.GoToBattle();
                 case ActionType.Roll: return m.RollWithRng();
@@ -284,44 +285,45 @@ namespace ZarDuello.Core
 
         /// <summary>
         /// Main, Battle ya da tepki penceresinde tek bir kart eylemi seçer:
-        /// değerli ve oynanabilir bir kartı oynar; parası yetmiyorsa en değersiz kartı feda eder.
+        /// değerli ve oynanabilir bir kartı (gerekirse hedefiyle) oynar; enerjisi yetmiyorsa
+        /// en az işe yarayan kartı feda eder. Enerji kalıcı olmadığı için feda yalnızca
+        /// hemen oynanacak bir kart için yapılır.
         /// </summary>
         public static CardAction ChooseCardAction(MatchController m, PlayerState self)
         {
             if (!m.CanSacrifice(self)) return CardAction.None;
-            var foe = m.Players[1 - self.Index];
             var hand = self.Hand;
             if (hand.Count == 0) return CardAction.None;
 
             // Rakibin saldırısına tepki veriyorsak gelen (henüz engellenmemiş) hasar.
             bool defense = m.Window != null && self != m.Active;
-            int incoming = 0;
-            if (defense && m.Pending != null)
-                incoming = Math.Max(0, m.Pending.Outcome.Damage - (m.Pending.DefenceRolled ? m.TotalBlock : 0));
-            if (defense && incoming <= 0) return CardAction.None; // engellenecek bir şey yok: pas
+            int incoming = IncomingDamage(m);
+            if (defense && incoming <= 0 && m.TargetDice == null) return CardAction.None; // engellenecek bir şey yok: pas
 
             // 1) Oynanabilir en değerli kart.
-            int bestPlay = -1; float bestPlayV = 0.9f;
+            int bestPlay = -1; float bestPlayV = 0.9f; CardTarget bestTarget = null;
             for (int i = 0; i < hand.Count; i++)
             {
                 var c = hand[i];
                 if (!m.CanPlay(self, c)) continue;
-                float v = CardValue(self, foe, c, m.Phase);
-                if (defense && incoming < 3) v *= 0.3f; // küçük saldırıya karşı harcama
-                if (v > bestPlayV) { bestPlayV = v; bestPlay = i; }
+                float v = PlayValue(m, self, c, out var t);
+                if (defense && incoming < 3 && IsDefensive(c)) v *= 0.3f; // küçük saldırıya karşı harcama
+                if (v > bestPlayV) { bestPlayV = v; bestPlay = i; bestTarget = t; }
             }
-            if (bestPlay >= 0) return new CardAction(CardActionKind.Play, bestPlay);
+            if (bestPlay >= 0) return new CardAction(CardActionKind.Play, bestPlay, bestTarget);
 
-            // 2) Hedef kart için enerji gerekirse en değersiz kartı feda et.
+            // 2) Hedef kart için enerji gerekiyorsa en az işe yarayan kartı feda et.
             int target = -1; float targetV = 1.5f;
             for (int i = 0; i < hand.Count; i++)
             {
                 var c = hand[i];
                 if (!m.TimingAllows(self, c) || c.Cost <= self.Energy) continue;
-                int need = c.Cost - self.Energy;
-                if (hand.Count - 1 < need) continue;
-                float v = CardValue(self, foe, c, m.Phase);
-                if (defense && incoming < 4) continue;
+                if (c.NeedsTarget && !m.HasAnyTarget(self, c, out _)) continue;
+                int need = c.Cost - self.Energy, available = 0;
+                for (int j = 0; j < hand.Count; j++) if (j != i) available += hand[j].SacrificeValue;
+                if (available < need) continue;
+                if (defense && incoming < 4 && IsDefensive(c)) continue;
+                float v = PlayValue(m, self, c, out _);
                 if (v > targetV) { targetV = v; target = i; }
             }
             if (target < 0) return CardAction.None;
@@ -330,10 +332,201 @@ namespace ZarDuello.Core
             for (int i = 0; i < hand.Count; i++)
             {
                 if (i == target) continue;
-                float v = CardValue(self, foe, hand[i], m.Phase);
+                float v = KeepValue(self, m.Players[1 - self.Index], hand[i]);
                 if (v < worstV) { worstV = v; worst = i; }
             }
             return worst >= 0 && worstV < targetV ? new CardAction(CardActionKind.Sacrifice, worst) : CardAction.None;
+        }
+
+        private static bool IsDefensive(CardDef c)
+        {
+            foreach (var e in c.Effects)
+                if (e.Kind == CardEffectKind.PreventDamage || e.Kind == CardEffectKind.Shield) return true;
+            return false;
+        }
+
+        /// <summary>Saldırıya uğrayan oyuncuya gelecek, henüz engellenmemiş hasar.</summary>
+        private static int IncomingDamage(MatchController m)
+        {
+            var pa = m.Pending;
+            if (pa == null || pa.Fizzled || pa.Outcome.Unblockable) return 0;
+            return Math.Max(0, pa.Outcome.Damage - (pa.DefenceRolled ? m.TotalBlock : 0));
+        }
+
+        /// <summary>Elde tutmanın değeri: düşük olan önce feda edilir (oynanmayan kartlar en önce).</summary>
+        private static float KeepValue(PlayerState self, PlayerState foe, CardDef c)
+        {
+            if (c.Timing == CardTiming.None) return 0.1f * c.SacrificeValue; // ör. Değerli Ganimet
+            return c.NeedsTarget ? 1.5f : CardValue(self, foe, c, Phase.Main1);
+        }
+
+        /// <summary>Kartı şimdi oynamanın değeri; hedef seçtiren kartlarda en iyi hedef de bulunur.</summary>
+        public static float PlayValue(MatchController m, PlayerState self, CardDef c, out CardTarget target)
+        {
+            target = null;
+            var foe = m.Players[1 - self.Index];
+            float v = CardValue(self, foe, c, m.Phase);
+            var te = c.TargetEffect;
+            if (te == null) return v;
+            float tv = te.Value.IsDiceEffect ? BestDiceTarget(m, self, te.Value, out target)
+                                             : BestStatusTarget(m, self, te.Value, out target);
+            return target == null ? 0f : v + tv;
+        }
+
+        // ------------------------------------------------------- zar hedefleri
+
+        /// <summary>
+        /// Verilen zar yüzleriyle "self" için durumun değeri:
+        /// Battle'da yeteneğin değeri (aktif için +, pasif için −), Defence'ta engel + yansıtma (pasif için +).
+        /// </summary>
+        private static float DiceUtility(MatchController m, PlayerState self, DiceFace[] faces)
+        {
+            var r = new DiceResult(faces);
+            if (m.Phase == Phase.Battle)
+            {
+                float v;
+                if (m.Pending == null) v = BestValue(m.Active, r);
+                else if (!m.Pending.Ability.IsMet(r)) v = 0f;
+                else
+                {
+                    var o = m.Pending.Ability.Resolve(r);
+                    if (o.Damage > 0) o.Damage += m.Pending.BonusDamage;
+                    v = AbilityValue(m.Active, o);
+                }
+                return self == m.Active ? v : -v;
+            }
+            if (m.Phase == Phase.Defence && m.Pending != null)
+            {
+                int dmg = m.Pending.Outcome.Damage;
+                int block = r.Count(DiceFace.Kalkan) * MatchController.BlockPerShieldFace
+                            + m.Opponent.PermanentBlockBonus + m.Pending.ExtraBlock;
+                float v = Math.Min(dmg, block) + r.Count(DiceFace.Kilic) * MatchController.ReflectPerSwordFace;
+                return self == m.Opponent ? v : -v;
+            }
+            return 0f;
+        }
+
+        /// <summary>Zar kartı için en çok kazandıran hedef ve kazanç (hedef yoksa 0, target null).</summary>
+        private static float BestDiceTarget(MatchController m, PlayerState self, CardEffect e, out CardTarget target)
+        {
+            target = null;
+            var set = m.TargetDice;
+            if (set == null) return 0f;
+            var cur = set.Values;
+            float baseU = DiceUtility(m, self, cur);
+            float best = 0.5f; // küçük kazançlar için kart harcama
+            int n = cur.Length;
+
+            switch (e.Kind)
+            {
+                case CardEffectKind.SetDiceFace when e.Amount <= 1 || n < 2:
+                    for (int i = 0; i < n; i++)
+                    for (int f = 1; f <= 6; f++)
+                    {
+                        var c = (DiceFace[])cur.Clone(); c[i] = (DiceFace)f;
+                        float g = DiceUtility(m, self, c) - baseU;
+                        if (g > best) { best = g; target = new CardTarget { Dice = new[] { i }, Faces = new[] { (DiceFace)f } }; }
+                    }
+                    break;
+                case CardEffectKind.SetDiceFace:
+                    for (int i = 0; i < n; i++)
+                    for (int j = i + 1; j < n; j++)
+                    for (int f = 1; f <= 6; f++)
+                    for (int h = 1; h <= 6; h++)
+                    {
+                        var c = (DiceFace[])cur.Clone(); c[i] = (DiceFace)f; c[j] = (DiceFace)h;
+                        float g = DiceUtility(m, self, c) - baseU;
+                        if (g > best)
+                        {
+                            best = g;
+                            target = new CardTarget { Dice = new[] { i, j }, Faces = new[] { (DiceFace)f, (DiceFace)h } };
+                        }
+                    }
+                    break;
+                case CardEffectKind.AdjustDie:
+                    for (int i = 0; i < n; i++)
+                    foreach (int d in new[] { -1, 1 })
+                    {
+                        int v = (int)cur[i] + d;
+                        if (v < 1 || v > 6) continue;
+                        var c = (DiceFace[])cur.Clone(); c[i] = (DiceFace)v;
+                        float g = DiceUtility(m, self, c) - baseU;
+                        if (g > best) { best = g; target = new CardTarget { Dice = new[] { i }, Delta = d }; }
+                    }
+                    break;
+                case CardEffectKind.CopyDie:
+                    for (int i = 0; i < n; i++)
+                    for (int src = 0; src < n; src++)
+                    {
+                        if (src == i || cur[src] == cur[i]) continue;
+                        var c = (DiceFace[])cur.Clone(); c[i] = cur[src];
+                        float g = DiceUtility(m, self, c) - baseU;
+                        if (g > best) { best = g; target = new CardTarget { Dice = new[] { i }, Source = src }; }
+                    }
+                    break;
+                case CardEffectKind.ForceReroll:
+                    // Beklenen kazanç: zarın 6 yüzünün ortalaması.
+                    for (int i = 0; i < n; i++)
+                    {
+                        float sum = 0;
+                        for (int f = 1; f <= 6; f++)
+                        {
+                            var c = (DiceFace[])cur.Clone(); c[i] = (DiceFace)f;
+                            sum += DiceUtility(m, self, c);
+                        }
+                        float g = sum / 6f - baseU;
+                        if (g > best) { best = g; target = new CardTarget { Dice = new[] { i } }; }
+                    }
+                    break;
+            }
+            return target == null ? 0f : best;
+        }
+
+        // ---------------------------------------------------- durum hedefleri
+
+        private static readonly StatusType[] Statuses = { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan };
+
+        /// <summary>Bir oyuncuda duran efektin "self" açısından değeri (iyi ise +).</summary>
+        private static float StatusWorth(PlayerState self, PlayerState holder, StatusType s)
+        {
+            int n = holder.Status(s);
+            float v = s == StatusType.Kalkan ? 0.7f * n : s == StatusType.Zehir ? -1.2f * n : -2f * n;
+            return holder == self ? v : -v;
+        }
+
+        private static float BestStatusTarget(MatchController m, PlayerState self, CardEffect e, out CardTarget target)
+        {
+            target = null;
+            float best = 0.5f;
+            foreach (var holder in m.Players)
+            foreach (var s in Statuses)
+            {
+                if (holder.Status(s) <= 0) continue;
+                var other = m.Players[1 - holder.Index];
+                float now = StatusWorth(self, holder, s);
+                // Kaldırma: efekt yok olur. Aktarma: efekt diğer oyuncuya geçer.
+                float g = -now;
+                if (e.Kind == CardEffectKind.TransferStatus)
+                {
+                    // Aynı efekt diğer oyuncuda dursaydı "self" için değeri.
+                    int k = holder.Status(s);
+                    float raw = s == StatusType.Kalkan ? 0.7f * k : s == StatusType.Zehir ? -1.2f * k : -2f * k;
+                    g += other == self ? raw : -raw;
+                }
+                if (g > best) { best = g; target = new CardTarget { Player = holder.Index, Status = s }; }
+            }
+            // Muska: bekleyen saldırının bana vereceği efekti engelle.
+            if (e.Kind == CardEffectKind.RemoveOrBlockStatus)
+            {
+                foreach (var s in new[] { StatusType.Zehir, StatusType.Sersemletme })
+                {
+                    if (!m.CanBlockIncoming(self, s, out _)) continue;
+                    int k = s == StatusType.Zehir ? m.Pending.Outcome.Poison : m.Pending.Outcome.Stun;
+                    float g = s == StatusType.Zehir ? 1.2f * k : 2f * k;
+                    if (g > best) { best = g; target = new CardTarget { Status = s, BlockIncoming = true }; }
+                }
+            }
+            return target == null ? 0f : best;
         }
     }
 }
