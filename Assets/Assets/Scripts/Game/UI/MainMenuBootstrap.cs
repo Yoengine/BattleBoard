@@ -107,14 +107,17 @@ namespace ZarDuello.Game
 
         private const string RulesText =
             "Amaç: Rakibinin canını (30) sıfıra indir.\n\n" +
-            "Tur akışı:\n" +
-            "1. Gelir: Zehrin varsa hasar alırsın, sonra 1 kart çekersin.\n" +
-            "2. Kart Oynama: Kart oynamak enerji ister. Enerjiyi elindeki bir kartı FEDA ederek kazanırsın (+1).\n" +
-            "3. Zar Atma: 5 zar, 3 atış hakkı. İlk atıştan sonra tutmak istediğin zarlara tıkla.\n" +
-            "4. Saldırı: Zarların bir yeteneğin şartını sağlıyorsa panelindeki yeteneğe tıkla.\n" +
-            "5. Savunma: Rakip 3 savunma zarı atar. Her Kalkan 2 hasar engeller, her Kılıç 1 hasar geri yansıtır.\n" +
-            "   Savunan oyuncu bu aşamada Savunma kartı da oynayabilir.\n" +
-            "6. Kart Oynama (2): Kalan kartlarını oyna, sonra turu bitir.\n\n" +
+            "Tur akışı (sırası gelen AKTİF, diğeri PASİF oyuncu):\n" +
+            "1. Pre: Tur başı efektleri (ör. zehir) uygulanır.\n" +
+            "2. Income: Elin 5 karta (kahramanın el limitine) tamamlanır.\n" +
+            "3. Main 1: Kart oyna ya da enerji için kart FEDA et (+1 enerji).\n" +
+            "4. Battle: 5 zar, 3 atış; zar tutmak için tıkla. Sonra bir yetenek seç.\n" +
+            "   Tepki: Pasif oyuncu kart oynayabilir; oynarsa aktife sorulur, soru pasife döner.\n" +
+            "   Pasif pas geçince yetenek uygulanır.\n" +
+            "5. Defence: Pasif 3 savunma zarı atar (Kalkan 2 engel, Kılıç 1 yansıtma).\n" +
+            "   Tepki: Önce aktife sorulur; pasif söz aldıktan sonra aktif pas geçince savunma uygulanır.\n" +
+            "6. Main 2: Kart oyna ya da feda et, sonra turu bitir.\n" +
+            "7. End: Tur sonu efektleri; sıra rakibe geçer.\n\n" +
             "Kombinasyonlar: Üçlü, Dörtlü, Beşli, Ful, Küçük Seri (ardışık 4), Büyük Seri (ardışık 5).\n" +
             "Zar yüzleri: 1 Kılıç, 2 Kalkan, 3 Kalp, 4 Yıldız, 5 Şimşek, 6 Kurukafa.\n\n" +
             "Durum efektleri:\n" +
