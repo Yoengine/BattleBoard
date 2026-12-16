@@ -124,7 +124,8 @@ namespace ZarDuello.Core
                 }
                 if (e.Kind == CardEffectKind.PreventDamage)
                 {
-                    if (Pending == null || Pending.Outcome.Damage <= 0) { reason = "Engellenecek saldırı yok."; return false; }
+                    // Yalnızca saldırıya uğrayan (pasif) oyuncu hasar engelleyebilir.
+                    if (Pending == null || Pending.Outcome.Damage <= 0 || p != Opponent) { reason = "Engellenecek saldırı yok."; return false; }
                     if (Pending.Outcome.Unblockable) { reason = "Bu saldırı savunulamaz."; return false; }
                 }
             }

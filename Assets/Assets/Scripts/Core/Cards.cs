@@ -3,14 +3,6 @@ using System.Collections.Generic;
 
 namespace ZarDuello.Core
 {
-    public enum CardType
-    {
-        Saldiri,
-        Savunma,
-        Yardimci,
-        Gelistirme
-    }
-
     /// <summary>
     /// Kartın ne zaman oynanabileceği. Bayraklar birleştirilebilir (ör. Main1 | Main2).
     /// Main 1, Main 2 ve Battle yalnızca kendi turunda geçerlidir; tepki bayrakları
@@ -37,7 +29,7 @@ namespace ZarDuello.Core
     {
         Yesil,      // aktif oyuncu, Main 1 ve Main 2
         Mavi,       // aktif oyuncu, Battle ve Defence (zar atarken ve tepki sırasında)
-        Kirmizi     // pasif oyuncu, Battle ve Defence tepki penceresinde
+        Kirmizi     // mavi gibi; ayrıca pasif oyuncu da Battle ve Defence tepki penceresinde oynar
     }
 
     public static class CardColorInfo
@@ -49,7 +41,8 @@ namespace ZarDuello.Core
             {
                 case CardColor.Yesil: return CardTiming.Main;
                 case CardColor.Mavi: return CardTiming.Battle | CardTiming.ResponseOwnTurn;
-                default: return CardTiming.ResponseFoeTurn;
+                // Kırmızı: mavinin yaptığını yapar, ayrıca pasifken (rakibin turunda) de oynanır.
+                default: return CardTiming.Battle | CardTiming.Response;
             }
         }
 
@@ -63,14 +56,14 @@ namespace ZarDuello.Core
             }
         }
 
-        /// <summary>Kartın üzerinde yazan kısa etiket.</summary>
+        /// <summary>Kartın üzerinde yazan kısa etiket (ANA / SAVAŞ / SAVUNMA).</summary>
         public static string Label(CardColor c)
         {
             switch (c)
             {
                 case CardColor.Yesil: return "ANA";
                 case CardColor.Mavi: return "SAVAŞ";
-                default: return "TEPKİ";
+                default: return "SAVUNMA";
             }
         }
     }
@@ -117,7 +110,6 @@ namespace ZarDuello.Core
     {
         public string Id { get; }
         public string Name { get; }
-        public CardType Type { get; }
         public int Cost { get; }
         /// <summary>Kartın rengi (yeşil / mavi / kırmızı).</summary>
         public CardColor Color { get; }
@@ -126,78 +118,68 @@ namespace ZarDuello.Core
         public string Text { get; }
         public IReadOnlyList<CardEffect> Effects { get; }
 
-        public CardDef(string id, string name, CardType type, int cost, CardColor color, string text, params CardEffect[] effects)
+        public CardDef(string id, string name, int cost, CardColor color, string text, params CardEffect[] effects)
         {
-            Id = id; Name = name; Type = type; Cost = cost; Color = color; Text = text; Effects = effects;
+            Id = id; Name = name; Cost = cost; Color = color; Text = text; Effects = effects;
         }
 
         public override string ToString() => Name;
 
-        public static string TypeName(CardType t)
-        {
-            switch (t)
-            {
-                case CardType.Saldiri: return "Saldırı";
-                case CardType.Savunma: return "Savunma";
-                case CardType.Yardimci: return "Yardımcı";
-                default: return "Geliştirme";
-            }
-        }
     }
 
     /// <summary>Oyunun özgün kartları ve başlangıç destesi.</summary>
     public static class CardDatabase
     {
         private static CardEffect E(CardEffectKind k, int a = 0) => new CardEffect(k, a);
-        // Renkler: Yeşil = aktif, Main; Mavi = aktif, Battle/Defence; Kırmızı = pasif, tepki.
+        // Renkler: Yeşil = aktif, Main; Mavi = aktif, Battle/Defence; Kırmızı = Battle/Defence, aktif ya da pasif.
         private const CardColor G = CardColor.Yesil, B = CardColor.Mavi, R = CardColor.Kirmizi;
 
-        public static readonly CardDef KeskinKenar = new CardDef("keskin_kenar", "Keskin Kenar", CardType.Saldiri, 1, B,
+        public static readonly CardDef KeskinKenar = new CardDef("keskin_kenar", "Keskin Kenar", 1, B,
             "Sonraki saldırına +2 hasar.", E(CardEffectKind.NextAttackBonus, 2));
-        public static readonly CardDef AniDarbe = new CardDef("ani_darbe", "Ani Darbe", CardType.Saldiri, 2, G,
+        public static readonly CardDef AniDarbe = new CardDef("ani_darbe", "Ani Darbe", 2, G,
             "Rakibe 3 hasar ver.", E(CardEffectKind.DirectDamage, 3));
-        public static readonly CardDef ZehirliOk = new CardDef("zehirli_ok", "Zehirli Ok", CardType.Saldiri, 2, G,
+        public static readonly CardDef ZehirliOk = new CardDef("zehirli_ok", "Zehirli Ok", 2, G,
             "Rakibe 2 Zehir.", E(CardEffectKind.Poison, 2));
-        public static readonly CardDef SersemleticiVurus = new CardDef("sersemletici", "Sersemletici Vuruş", CardType.Saldiri, 2, G,
+        public static readonly CardDef SersemleticiVurus = new CardDef("sersemletici", "Sersemletici Vuruş", 2, G,
             "Rakibi sersemlet (sonraki zar aşamasında 1 atış eksik).", E(CardEffectKind.Stun, 1));
 
-        public static readonly CardDef KalkanKaldir = new CardDef("kalkan_kaldir", "Kalkan Kaldır", CardType.Savunma, 1, R,
+        public static readonly CardDef KalkanKaldir = new CardDef("kalkan_kaldir", "Kalkan Kaldır", 1, R,
             "3 Kalkan kazan.", E(CardEffectKind.Shield, 3));
-        public static readonly CardDef Siper = new CardDef("siper", "Siper", CardType.Savunma, 2, R,
+        public static readonly CardDef Siper = new CardDef("siper", "Siper", 2, R,
             "Savunmada: bu saldırıdan 4 hasar engelle.", E(CardEffectKind.PreventDamage, 4));
 
-        public static readonly CardDef SansTilsimi = new CardDef("sans_tilsimi", "Şans Tılsımı", CardType.Yardimci, 1, B,
+        public static readonly CardDef SansTilsimi = new CardDef("sans_tilsimi", "Şans Tılsımı", 1, B,
             "+1 zar atış hakkı.", E(CardEffectKind.ExtraRoll, 1));
-        public static readonly CardDef SifaliIksir = new CardDef("sifali_iksir", "Şifalı İksir", CardType.Yardimci, 2, G,
+        public static readonly CardDef SifaliIksir = new CardDef("sifali_iksir", "Şifalı İksir", 2, G,
             "4 can kazan.", E(CardEffectKind.Heal, 4));
-        public static readonly CardDef Panzehir = new CardDef("panzehir", "Panzehir", CardType.Yardimci, 0, G,
+        public static readonly CardDef Panzehir = new CardDef("panzehir", "Panzehir", 0, G,
             "Zehir ve Sersemletmeyi temizle.", E(CardEffectKind.Cleanse));
-        public static readonly CardDef HizliDusunce = new CardDef("hizli_dusunce", "Hızlı Düşünce", CardType.Yardimci, 1, G,
+        public static readonly CardDef HizliDusunce = new CardDef("hizli_dusunce", "Hızlı Düşünce", 1, G,
             "2 kart çek.", E(CardEffectKind.Draw, 2));
 
-        public static readonly CardDef BilemeTasi = new CardDef("bileme_tasi", "Bileme Taşı", CardType.Gelistirme, 3, G,
+        public static readonly CardDef BilemeTasi = new CardDef("bileme_tasi", "Bileme Taşı", 3, G,
             "Kalıcı: saldırıların +1 hasar verir.", E(CardEffectKind.PermanentDamage, 1));
-        public static readonly CardDef DemirZirh = new CardDef("demir_zirh", "Demir Zırh", CardType.Gelistirme, 3, G,
+        public static readonly CardDef DemirZirh = new CardDef("demir_zirh", "Demir Zırh", 3, G,
             "Kalıcı: savunmada +1 engel.", E(CardEffectKind.PermanentBlock, 1));
 
         // --- Kahramana özel kartlar (yalnızca o kahramanın destesine girer) ---
 
         // Sınır Bekçisi
-        public static readonly CardDef BekciYemini = new CardDef("bekci_yemini", "Bekçi Yemini", CardType.Savunma, 2, G,
+        public static readonly CardDef BekciYemini = new CardDef("bekci_yemini", "Bekçi Yemini", 2, G,
             "2 Kalkan ve 2 can kazan.", E(CardEffectKind.Shield, 2), E(CardEffectKind.Heal, 2));
-        public static readonly CardDef SaglamDurus = new CardDef("saglam_durus", "Sağlam Duruş", CardType.Savunma, 1, R,
+        public static readonly CardDef SaglamDurus = new CardDef("saglam_durus", "Sağlam Duruş", 1, R,
             "Savunmada: bu saldırıdan 3 hasar engelle.", E(CardEffectKind.PreventDamage, 3));
 
         // Kızıl Akıncı
-        public static readonly CardDef SavasNarasi = new CardDef("savas_narasi", "Savaş Narası", CardType.Saldiri, 1, B,
+        public static readonly CardDef SavasNarasi = new CardDef("savas_narasi", "Savaş Narası", 1, B,
             "Sonraki saldırına +3 hasar.", E(CardEffectKind.NextAttackBonus, 3));
-        public static readonly CardDef HucumEmri = new CardDef("hucum_emri", "Hücum Emri", CardType.Saldiri, 2, G,
+        public static readonly CardDef HucumEmri = new CardDef("hucum_emri", "Hücum Emri", 2, G,
             "Rakibe 2 hasar ver, sonraki saldırına +2 hasar.", E(CardEffectKind.DirectDamage, 2), E(CardEffectKind.NextAttackBonus, 2));
 
         // Bataklık Cadısı
-        public static readonly CardDef ZehirKazani = new CardDef("zehir_kazani", "Zehir Kazanı", CardType.Saldiri, 2, G,
+        public static readonly CardDef ZehirKazani = new CardDef("zehir_kazani", "Zehir Kazanı", 2, G,
             "Rakibe 2 Zehir, 1 kart çek.", E(CardEffectKind.Poison, 2), E(CardEffectKind.Draw, 1));
-        public static readonly CardDef KaraBuyu = new CardDef("kara_buyu", "Kara Büyü", CardType.Saldiri, 1, G,
+        public static readonly CardDef KaraBuyu = new CardDef("kara_buyu", "Kara Büyü", 1, G,
             "Rakibe 1 Zehir ve Sersemletme.", E(CardEffectKind.Poison, 1), E(CardEffectKind.Stun, 1));
 
         /// <summary>Ortak kartlar (kahramana özel kartlar hariç).</summary>

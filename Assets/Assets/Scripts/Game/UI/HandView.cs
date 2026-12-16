@@ -113,10 +113,10 @@ namespace ZarDuello.Game
             // Görsel penceresi şeffaf: arkasına koyu zemin ve kart tipinin ikonu.
             var window = Ui.Image("Pencere", root, new Color(0.16f, 0.15f, 0.2f));
             window.rectTransform.PlaceTopLeft(60, 150, 630, 450);
-            var icon = Ui.Raw("İkon", window.transform, TypeIcon(assets, card.Type));
+            var icon = Ui.Raw("İkon", window.transform, ColorIcon(assets, card.Color));
             icon.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 300));
 
-            var frame = Ui.Raw("Çerçeve", root, Frame(assets, card.Type));
+            var frame = Ui.Raw("Çerçeve", root, Frame(assets, card.Color));
             frame.rectTransform.PlaceTopLeft(0, 0, 750, 1050);
             frame.raycastTarget = false;
 
@@ -129,7 +129,8 @@ namespace ZarDuello.Game
             // Baskılı İngilizce tip yazısının üzerini ört.
             var strip = Ui.Image("Tip Zemin", root, new Color(0.11f, 0.1f, 0.13f));
             strip.rectTransform.PlaceTopLeft(150, 618, 450, 40);
-            var type = Ui.Text("Tip", root, CardDef.TypeName(card.Type).ToUpperInvariant(), 36, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Renk etiketi: kartın ne zaman oynanabileceğini söyler (ANA / SAVAŞ / TEPKİ).
+            var type = Ui.Text("Tip", root, CardColorInfo.Label(card.Color), 36, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
             type.rectTransform.PlaceTopLeft(150, 612, 450, 50);
 
             var text = Ui.Text("Metin", root, card.Text, 52, Ui.Ink);
@@ -137,25 +138,25 @@ namespace ZarDuello.Game
             return root;
         }
 
-        private static Texture Frame(GameAssets a, CardType t)
+        /// <summary>Çerçeve kartın rengine göre: yeşil, mavi, kırmızı.</summary>
+        private static Texture Frame(GameAssets a, CardColor c)
         {
-            switch (t)
+            switch (c)
             {
-                case CardType.Saldiri: return a.frameAttack;
-                case CardType.Savunma: return a.frameDefense;
-                case CardType.Yardimci: return a.frameUtility;
-                default: return a.frameUpgrade;
+                case CardColor.Yesil: return a.frameUtility;   // yeşil çerçeve
+                case CardColor.Mavi: return a.frameDefense;    // mavi çerçeve
+                default: return a.frameAttack;                 // kırmızı çerçeve
             }
         }
 
-        private static Texture TypeIcon(GameAssets a, CardType t)
+        /// <summary>Kart görseli gelene kadar pencerede renge göre ikon.</summary>
+        private static Texture ColorIcon(GameAssets a, CardColor c)
         {
-            switch (t)
+            switch (c)
             {
-                case CardType.Saldiri: return a.iconSword;
-                case CardType.Savunma: return a.iconShield;
-                case CardType.Yardimci: return a.iconStar;
-                default: return a.iconBolt;
+                case CardColor.Yesil: return a.iconStar;
+                case CardColor.Mavi: return a.iconSword;
+                default: return a.iconShield;
             }
         }
     }
