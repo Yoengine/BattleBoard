@@ -11,6 +11,33 @@ namespace ZarDuello.Core
         Kurukafa = 6
     }
 
+    /// <summary>
+    /// Kahramana özel zarlarda her sayının sembolü: 1-2-3 → A, 4-5 → B, 6 → C.
+    /// Sembollerin adı ve görseli kahramana göre değişir (HeroDice).
+    /// </summary>
+    public enum DiceSymbol { A, B, C }
+
+    /// <summary>Kahramana özel zarın sembol adları (ör. A = Kılıç, B = Kalkan, C = Ateş).</summary>
+    public sealed class HeroDice
+    {
+        public string[] Names { get; }
+        public HeroDice(string a, string b, string c) { Names = new[] { a, b, c }; }
+
+        public string Name(DiceSymbol s) => Names[(int)s];
+        public string Name(DiceFace f) => Name(DiceSymbols.Of(f));
+        /// <summary>Kısa gösterim: "3 (Kılıç)".</summary>
+        public string Label(DiceFace f) => $"{(int)f} ({Name(f)})";
+    }
+
+    public static class DiceSymbols
+    {
+        public static DiceSymbol Of(DiceFace f)
+        {
+            int v = (int)f;
+            return v <= 3 ? DiceSymbol.A : v <= 5 ? DiceSymbol.B : DiceSymbol.C;
+        }
+    }
+
     public static class DiceFaceInfo
     {
         public static string Name(DiceFace face)

@@ -12,6 +12,10 @@ namespace ZarDuello.Core
         public int Poison;
         public int Stun;
         public bool Unblockable;
+        /// <summary>Rakip savunma zarı atamaz ama tepki penceresinde savunma kartı oynayabilir.</summary>
+        public bool NoDefenceRoll;
+        /// <summary>Saldırı bitince (Defence'tan sonra) aynı turda yeni bir atak (Battle) başlar.</summary>
+        public bool ExtraAttack;
 
         public bool TargetsOpponent => Damage > 0 || Poison > 0 || Stun > 0;
     }
@@ -54,11 +58,14 @@ namespace ZarDuello.Core
         public IReadOnlyList<CardDef> SignatureCards { get; }
         /// <summary>El limiti: Income'da el bu sayıya ulaşana kadar kart çekilir.</summary>
         public int HandLimit { get; }
+        /// <summary>Kahramana özel zar sembolleri; null ise eski 6 yüzlü zar (Kılıç, Kalkan…).</summary>
+        public HeroDice Dice { get; }
 
         public HeroDef(string id, string name, string title, string description,
             IReadOnlyList<AbilityDef> abilities, IReadOnlyList<CardDef> signatureCards,
-            int handLimit = DefaultHandLimit)
+            int handLimit = DefaultHandLimit, HeroDice dice = null)
         {
+            Dice = dice;
             HandLimit = handLimit;
             Id = id;
             Name = name;
