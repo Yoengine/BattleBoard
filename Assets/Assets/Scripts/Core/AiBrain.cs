@@ -16,7 +16,7 @@ namespace ZarDuello.Core
             public static readonly CardAction None = new CardAction(CardActionKind.None, -1);
         }
 
-        public enum ActionType { None, PlayCard, Sacrifice, GoToRoll, Roll, SetHolds, GoToAttack, SelectAbility, SkipAttack, DefenseRoll, EndTurn }
+        public enum ActionType { None, PlayCard, Sacrifice, GoToBattle, Roll, SetHolds, GoToAttack, SelectAbility, SkipAttack, DefenseRoll, Pass, EndTurn }
 
         public readonly struct AiAction
         {
@@ -35,10 +35,23 @@ namespace ZarDuello.Core
             return options[rng.Range(0, options.Count)];
         }
 
-        /// <summary>Karar veren oyuncu (Controller) için sıradaki tek eylem.</summary>
+        /// <summary>
+        /// Karar veren oyuncu (Controller) için sıradaki tek eylem. Oyun bitmediyse her durumda
+        /// bir eylem döner; tepki penceresinde en kötü ihtimalle "Pas" der, böylece asla takılmaz.
+        /// </summary>
         public static AiAction Decide(MatchController m)
         {
             var self = m.Controller;
+
+            // Tepki penceresi: işe yarar ve parası yeten bir kart varsa oyna, yoksa pas.
+            if (m.Window != null)
+            {
+                var c = ChooseCardAction(m, self);
+                if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex);
+                if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
+                return new AiAction(ActionType.Pass);
+            }
+
             switch (m.Phase)
             {
                 case Phase.Main1:
@@ -47,9 +60,9 @@ namespace ZarDuello.Core
                     var c = ChooseCardAction(m, self);
                     if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex);
                     if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
-                    return new AiAction(m.Phase == Phase.Main1 ? ActionType.GoToRoll : ActionType.EndTurn);
+                    return new AiAction(m.Phase == Phase.Main1 ? ActionType.GoToBattle : ActionType.EndTurn);
                 }
-                case Phase.Roll:
+                case Phase.Battle when m.BattleStep == BattleStep.Roll:
                 {
                     if (!m.Dice.HasRolled) return new AiAction(ActionType.Roll);
                     if (GoodEnough(m) || !m.Dice.CanRoll)
@@ -68,18 +81,13 @@ namespace ZarDuello.Core
                     if (m.Dice.AllHeld) return new AiAction(ActionType.GoToAttack);
                     return new AiAction(ActionType.Roll);
                 }
-                case Phase.Attack:
+                case Phase.Battle when m.BattleStep == BattleStep.Ability:
                 {
                     int best = BestAbility(m, out _);
                     return best >= 0 ? new AiAction(ActionType.SelectAbility, best) : new AiAction(ActionType.SkipAttack);
                 }
-                case Phase.Defense:
-                {
-                    var c = ChooseCardAction(m, self);
-                    if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex);
-                    if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
+                case Phase.Defence when m.DefenceStep == DefenceStep.Roll:
                     return new AiAction(ActionType.DefenseRoll);
-                }
                 default:
                     return new AiAction(ActionType.None);
             }
@@ -93,7 +101,7 @@ namespace ZarDuello.Core
             {
                 case ActionType.PlayCard: return m.PlayCard(self, a.Index);
                 case ActionType.Sacrifice: return m.SacrificeCard(self, a.Index);
-                case ActionType.GoToRoll: return m.GoToRoll();
+                case ActionType.GoToBattle: return m.GoToBattle();
                 case ActionType.Roll: return m.RollWithRng();
                 case ActionType.SetHolds:
                     for (int i = 0; i < a.Holds.Length; i++) m.Dice.SetHeld(i, a.Holds[i]);
@@ -102,6 +110,7 @@ namespace ZarDuello.Core
                 case ActionType.SelectAbility: return m.SelectAbility(a.Index);
                 case ActionType.SkipAttack: return m.SkipAttack();
                 case ActionType.DefenseRoll: return m.DefenseRollWithRng();
+                case ActionType.Pass: return m.Pass(self);
                 case ActionType.EndTurn: return m.EndTurn();
                 default: return false;
             }
@@ -264,7 +273,7 @@ namespace ZarDuello.Core
                     case CardEffectKind.Cleanse:
                         v += self.Status(StatusType.Zehir) * 1.2f + self.Status(StatusType.Sersemletme) * 2f; break;
                     case CardEffectKind.Draw: v += e.Amount * 0.8f; break;
-                    case CardEffectKind.ExtraRoll: v += phase == Phase.Roll ? 1.5f : 1f; break;
+                    case CardEffectKind.ExtraRoll: v += phase == Phase.Battle ? 1.5f : 1f; break;
                     case CardEffectKind.PreventDamage: v += e.Amount; break;
                     case CardEffectKind.PermanentDamage: v += 4f; break;
                     case CardEffectKind.PermanentBlock: v += 3f; break;
@@ -274,7 +283,7 @@ namespace ZarDuello.Core
         }
 
         /// <summary>
-        /// Kart oynama ya da savunma aşamasında tek bir kart eylemi seçer:
+        /// Main, Battle ya da tepki penceresinde tek bir kart eylemi seçer:
         /// değerli ve oynanabilir bir kartı oynar; parası yetmiyorsa en değersiz kartı feda eder.
         /// </summary>
         public static CardAction ChooseCardAction(MatchController m, PlayerState self)
@@ -284,8 +293,12 @@ namespace ZarDuello.Core
             var hand = self.Hand;
             if (hand.Count == 0) return CardAction.None;
 
-            bool defense = m.Phase == Phase.Defense;
-            int incoming = defense && m.Pending != null ? m.Pending.Outcome.Damage : 0;
+            // Rakibin saldırısına tepki veriyorsak gelen (henüz engellenmemiş) hasar.
+            bool defense = m.Window != null && self != m.Active;
+            int incoming = 0;
+            if (defense && m.Pending != null)
+                incoming = Math.Max(0, m.Pending.Outcome.Damage - (m.Pending.DefenceRolled ? m.TotalBlock : 0));
+            if (defense && incoming <= 0) return CardAction.None; // engellenecek bir şey yok: pas
 
             // 1) Oynanabilir en değerli kart.
             int bestPlay = -1; float bestPlayV = 0.9f;
@@ -304,9 +317,7 @@ namespace ZarDuello.Core
             for (int i = 0; i < hand.Count; i++)
             {
                 var c = hand[i];
-                bool timingOk = defense ? (c.Timing & CardTiming.Defense) != 0
-                    : (m.Phase == Phase.Roll ? (c.Timing & CardTiming.Roll) != 0 : (c.Timing & CardTiming.Main) != 0);
-                if (!timingOk || c.Cost <= self.Energy) continue;
+                if (!m.TimingAllows(self, c) || c.Cost <= self.Energy) continue;
                 int need = c.Cost - self.Energy;
                 if (hand.Count - 1 < need) continue;
                 float v = CardValue(self, foe, c, m.Phase);

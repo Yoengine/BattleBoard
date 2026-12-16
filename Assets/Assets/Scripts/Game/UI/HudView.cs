@@ -15,7 +15,7 @@ namespace ZarDuello.Game
 
         private readonly Text _banner, _hint, _combo, _log;
         private readonly Text[] _phaseLabels;
-        private readonly Phase[] _phaseOrder = { Phase.Income, Phase.Main1, Phase.Roll, Phase.Attack, Phase.Defense, Phase.Main2 };
+        private readonly Phase[] _phaseOrder = PhaseInfo.TurnOrder;
         private readonly Queue<string> _logLines = new Queue<string>();
         private readonly RectTransform _overlay;
         private readonly Text _overlayTitle, _overlayBody;
@@ -50,8 +50,9 @@ namespace ZarDuello.Game
             _phaseLabels = new Text[_phaseOrder.Length];
             for (int i = 0; i < _phaseOrder.Length; i++)
             {
-                var t = Ui.Text($"Aşama {i}", side.transform, $"{i + 1}. {PhaseInfo.Name(_phaseOrder[i])}", 22, Color.gray, TextAnchor.MiddleLeft);
-                t.rectTransform.PlaceTopLeft(26, 44 + i * 30, 340, 30);
+                // 7 aşama: satırlar sıkışık tutulur, kombinasyon metni altta kalsın.
+                var t = Ui.Text($"Aşama {i}", side.transform, $"{i + 1}. {PhaseInfo.Name(_phaseOrder[i])}", 20, Color.gray, TextAnchor.MiddleLeft);
+                t.rectTransform.PlaceTopLeft(26, 42 + i * 26, 340, 26);
                 _phaseLabels[i] = t;
             }
 

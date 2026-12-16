@@ -11,13 +11,38 @@ namespace ZarDuello.Core
         Gelistirme
     }
 
+    /// <summary>
+    /// Kartın ne zaman oynanabileceği. Bayraklar birleştirilebilir (ör. Main1 | Main2).
+    /// Main 1, Main 2 ve Battle yalnızca kendi turunda geçerlidir; tepki bayrakları
+    /// tepki penceresinde söz sende iken geçerlidir.
+    /// </summary>
     [Flags]
     public enum CardTiming
     {
         None = 0,
-        Main = 1 << 0,      // Kart Oynama 1 ve 2
-        Roll = 1 << 1,      // Zar Atma aşaması
-        Defense = 1 << 2,   // Savunan oyuncu, savunma aşamasında
+        Main1 = 1 << 0,             // kendi turunda, Main 1
+        Main2 = 1 << 1,             // kendi turunda, Main 2
+        Battle = 1 << 2,            // kendi turunda, Battle'da zar atarken (yetenek seçmeden önce)
+        ResponseOwnTurn = 1 << 3,   // tepki penceresinde, kendi turundayken (aktif oyuncu)
+        ResponseFoeTurn = 1 << 4,   // tepki penceresinde, rakibin turundayken (pasif oyuncu)
+
+        Main = Main1 | Main2,
+        Response = ResponseOwnTurn | ResponseFoeTurn,
+    }
+
+    public static class CardTimingInfo
+    {
+        /// <summary>Zamanlamanın okunabilir hali, ör. "Main 1, Main 2, Tepki (rakip turu)".</summary>
+        public static string Describe(CardTiming t)
+        {
+            var parts = new List<string>();
+            if ((t & CardTiming.Main1) != 0) parts.Add("Main 1");
+            if ((t & CardTiming.Main2) != 0) parts.Add("Main 2");
+            if ((t & CardTiming.Battle) != 0) parts.Add("Battle");
+            if ((t & CardTiming.ResponseOwnTurn) != 0) parts.Add("Tepki (kendi turun)");
+            if ((t & CardTiming.ResponseFoeTurn) != 0) parts.Add("Tepki (rakip turu)");
+            return parts.Count == 0 ? "hiçbir zaman" : string.Join(", ", parts);
+        }
     }
 
     public enum CardEffectKind
@@ -76,9 +101,13 @@ namespace ZarDuello.Core
     public static class CardDatabase
     {
         private static CardEffect E(CardEffectKind k, int a = 0) => new CardEffect(k, a);
-        private const CardTiming MainOrRoll = CardTiming.Main | CardTiming.Roll;
+        private const CardTiming MainOrBattle = CardTiming.Main | CardTiming.Battle;
+        /// <summary>Saldırı güçlendirmeleri: aktif oyuncu bunları kendi tepki sırasında da oynayabilir.</summary>
+        private const CardTiming AttackBoost = MainOrBattle | CardTiming.ResponseOwnTurn;
+        /// <summary>Savunma kartları: rakibin saldırısına tepki olarak.</summary>
+        private const CardTiming Defend = CardTiming.ResponseFoeTurn;
 
-        public static readonly CardDef KeskinKenar = new CardDef("keskin_kenar", "Keskin Kenar", CardType.Saldiri, 1, MainOrRoll,
+        public static readonly CardDef KeskinKenar = new CardDef("keskin_kenar", "Keskin Kenar", CardType.Saldiri, 1, AttackBoost,
             "Sonraki saldırına +2 hasar.", E(CardEffectKind.NextAttackBonus, 2));
         public static readonly CardDef AniDarbe = new CardDef("ani_darbe", "Ani Darbe", CardType.Saldiri, 2, CardTiming.Main,
             "Rakibe 3 hasar ver.", E(CardEffectKind.DirectDamage, 3));
@@ -87,12 +116,12 @@ namespace ZarDuello.Core
         public static readonly CardDef SersemleticiVurus = new CardDef("sersemletici", "Sersemletici Vuruş", CardType.Saldiri, 2, CardTiming.Main,
             "Rakibi sersemlet (sonraki zar aşamasında 1 atış eksik).", E(CardEffectKind.Stun, 1));
 
-        public static readonly CardDef KalkanKaldir = new CardDef("kalkan_kaldir", "Kalkan Kaldır", CardType.Savunma, 1, CardTiming.Main | CardTiming.Defense,
+        public static readonly CardDef KalkanKaldir = new CardDef("kalkan_kaldir", "Kalkan Kaldır", CardType.Savunma, 1, CardTiming.Main | Defend,
             "3 Kalkan kazan.", E(CardEffectKind.Shield, 3));
-        public static readonly CardDef Siper = new CardDef("siper", "Siper", CardType.Savunma, 2, CardTiming.Defense,
+        public static readonly CardDef Siper = new CardDef("siper", "Siper", CardType.Savunma, 2, Defend,
             "Savunmada: bu saldırıdan 4 hasar engelle.", E(CardEffectKind.PreventDamage, 4));
 
-        public static readonly CardDef SansTilsimi = new CardDef("sans_tilsimi", "Şans Tılsımı", CardType.Yardimci, 1, MainOrRoll,
+        public static readonly CardDef SansTilsimi = new CardDef("sans_tilsimi", "Şans Tılsımı", CardType.Yardimci, 1, MainOrBattle,
             "+1 zar atış hakkı.", E(CardEffectKind.ExtraRoll, 1));
         public static readonly CardDef SifaliIksir = new CardDef("sifali_iksir", "Şifalı İksir", CardType.Yardimci, 2, CardTiming.Main,
             "4 can kazan.", E(CardEffectKind.Heal, 4));
@@ -111,11 +140,11 @@ namespace ZarDuello.Core
         // Sınır Bekçisi
         public static readonly CardDef BekciYemini = new CardDef("bekci_yemini", "Bekçi Yemini", CardType.Savunma, 2, CardTiming.Main,
             "2 Kalkan ve 2 can kazan.", E(CardEffectKind.Shield, 2), E(CardEffectKind.Heal, 2));
-        public static readonly CardDef SaglamDurus = new CardDef("saglam_durus", "Sağlam Duruş", CardType.Savunma, 1, CardTiming.Defense,
+        public static readonly CardDef SaglamDurus = new CardDef("saglam_durus", "Sağlam Duruş", CardType.Savunma, 1, Defend,
             "Savunmada: bu saldırıdan 3 hasar engelle.", E(CardEffectKind.PreventDamage, 3));
 
         // Kızıl Akıncı
-        public static readonly CardDef SavasNarasi = new CardDef("savas_narasi", "Savaş Narası", CardType.Saldiri, 1, MainOrRoll,
+        public static readonly CardDef SavasNarasi = new CardDef("savas_narasi", "Savaş Narası", CardType.Saldiri, 1, AttackBoost,
             "Sonraki saldırına +3 hasar.", E(CardEffectKind.NextAttackBonus, 3));
         public static readonly CardDef HucumEmri = new CardDef("hucum_emri", "Hücum Emri", CardType.Saldiri, 2, CardTiming.Main,
             "Rakibe 2 hasar ver, sonraki saldırına +2 hasar.", E(CardEffectKind.DirectDamage, 2), E(CardEffectKind.NextAttackBonus, 2));

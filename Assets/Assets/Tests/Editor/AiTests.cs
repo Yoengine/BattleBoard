@@ -35,7 +35,7 @@ namespace ZarDuello.Tests
                 new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
                 new SystemRandom(3));
             m.Start();
-            m.GoToRoll();
+            m.GoToBattle();
             // Üç Kılıç: dörtlü/beşli için Kılıçları tut, gerisini yeniden at.
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kurukafa, DiceFace.Kilic, DiceFace.Kalp, DiceFace.Kilic });
             var h = AiBrain.ChooseHolds(m);
@@ -50,7 +50,7 @@ namespace ZarDuello.Tests
                 new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
                 new SystemRandom(3));
             m.Start();
-            m.GoToRoll();
+            m.GoToBattle();
             m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kalkan, DiceFace.Kalp, DiceFace.Yildiz, DiceFace.Simsek, DiceFace.Simsek });
             var h = AiBrain.ChooseHolds(m);
             CollectionAssert.AreEqual(new[] { true, true, true, true, false }, h);

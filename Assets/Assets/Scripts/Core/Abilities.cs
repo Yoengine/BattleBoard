@@ -41,6 +41,9 @@ namespace ZarDuello.Core
 
     public sealed class HeroDef
     {
+        /// <summary>Kahraman özel bir limit tanımlamazsa Income'da elin tamamlandığı kart sayısı.</summary>
+        public const int DefaultHandLimit = 5;
+
         public string Id { get; }
         public string Name { get; }
         public string Title { get; }
@@ -49,10 +52,14 @@ namespace ZarDuello.Core
         public IReadOnlyList<AbilityDef> Abilities { get; }
         /// <summary>Kahramana özel kartlar: ortak başlangıç destesine eklenir.</summary>
         public IReadOnlyList<CardDef> SignatureCards { get; }
+        /// <summary>El limiti: Income'da el bu sayıya ulaşana kadar kart çekilir.</summary>
+        public int HandLimit { get; }
 
         public HeroDef(string id, string name, string title, string description,
-            IReadOnlyList<AbilityDef> abilities, IReadOnlyList<CardDef> signatureCards)
+            IReadOnlyList<AbilityDef> abilities, IReadOnlyList<CardDef> signatureCards,
+            int handLimit = DefaultHandLimit)
         {
+            HandLimit = handLimit;
             Id = id;
             Name = name;
             Title = title;

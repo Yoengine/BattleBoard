@@ -156,8 +156,9 @@ namespace ZarDuello.Game
             bool isActive = match.Active == p && match.Phase != Phase.GameOver;
             _activeFrame.color = isActive ? new Color(1f, 0.85f, 0.3f, 0.85f) : new Color(0, 0, 0, 0);
 
-            var available = isActive && match.Phase == Phase.Attack ? match.AvailableAbilities() : null;
-            bool showDice = isActive && (match.Phase == Phase.Roll || match.Phase == Phase.Attack) && match.Dice.HasRolled;
+            bool battle = match.Phase == Phase.Battle;
+            var available = isActive && battle && match.BattleStep == BattleStep.Ability && !match.InResponse ? match.AvailableAbilities() : null;
+            bool showDice = isActive && battle && match.Dice.HasRolled;
             var result = showDice ? match.CurrentResult : default;
             for (int i = 0; i < 6; i++)
             {
