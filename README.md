@@ -6,11 +6,34 @@ Unity 6000.3.20f1, URP.
 ## Oynanış
 - 2 oyuncu, 30 can. Oyun başında her oyuncu bir **kahraman** seçer (bilgisayara karşı modda bilgisayar farklı bir kahraman alır).
 - Enerji yalnızca elden kart **feda ederek** kazanılır (+1). Aynı aşamada ve enerji harcanmadan önce **Fedayı Geri Al** ile son feda geri alınabilir (son yapılan ilk geri alınır).
-- Tur: Gelir → Kart Oynama → Zar Atma (5 zar, 3 atış, istediğin zarı tut) → Saldırı → Savunma → Kart Oynama (2)
+- Tur: **Pre → Income → Main 1 → Battle → Defence → Main 2 → End** (ayrıntılar aşağıda).
 - Zar kombinasyonları (üçlü, dörtlü, ful, küçük/büyük seri…) kahraman yeteneklerini tetikler.
 - Savunma: 3 zar; her Kalkan 2 hasar engeller, her Kılıç 1 hasar yansıtır.
+- Elde kart sınırı yok; el limiti (varsayılan 5, kahraman özel limit verebilir) yalnızca Income'da kaç kart çekileceğini belirler.
 - Durum efektleri: Zehir, Sersemletme, Kalkan.
 - Modlar: aynı bilgisayarda 2 kişi (hotseat) ve basit bilgisayar rakibi.
+
+## Tur ve aşamalar
+Sırası gelen oyuncu **aktif**, diğeri **pasif** oyuncudur.
+
+| Aşama | Ne olur |
+|---|---|
+| Pre | Tur başı efektleri (ör. zehir). Efekt yoksa hemen geçilir. |
+| Income | Aktif oyuncu eli el limitine ulaşana kadar kart çeker (enerji kazanılmaz). |
+| Main 1 | Main 1 kartları oynanır, kart feda edilir. |
+| Battle | Zar at → (Battle kartları) → yetenek seç. Yetenek bekler, **tepki penceresi** açılır. |
+| Defence | Pasif savunma zarı atar → **tepki penceresi** → savunma ve hasar uygulanır. |
+| Main 2 | Main 2 kartları oynanır, kart feda edilir, tur bitirilir. |
+| End | Tur sonu efektleri; sıra rakibe geçer. |
+
+Rakibi hedeflemeyen yetenekte (ör. yalnızca iyileştirme) Defence atlanır; savunulamaz yetenekte savunma zarı atılmaz.
+
+**Tepki penceresi** (`Core/ResponseWindow.cs`): söz sahibine "Kart oynamak istiyor musun?" diye sorulur, cevap *Kart Oyna* ya da *Pas*'tır.
+- Battle: söz pasiften başlar. Kim oynarsa oynasın soru sonunda pasife döner; pasif pas deyince pencere kapanır ve yetenek uygulanır.
+- Defence: söz aktiften başlar. Pasif en az bir kez söz aldıktan sonra aktif pas derse (ya da aktif pas → pasif pas olursa) pencere kapanır ve savunma uygulanır.
+
+**Kart zamanlaması** (`CardTiming`): Main1, Main2, Battle, ResponseOwnTurn (tepki, kendi turun), ResponseFoeTurn (tepki, rakibin turu).
+Bayraklar birleştirilebilir; kartın oynanamadığı yerde arayüz nerede oynanabildiğini söyler.
 
 ## Kahramanlar
 Her kahramanın 6 yeteneği ve destesine eklenen 2 özel kartı var.
@@ -21,7 +44,7 @@ Her kahramanın 6 yeteneği ve destesine eklenen 2 özel kartı var.
 | Kızıl Akıncı | Saldırgan: Kılıç ve Şimşek ile yüksek hasar, savunması zayıf | Savaş Narası, Hücum Emri |
 | Bataklık Cadısı | Zehir ve sersemletme ile yıpratma (Kurukafa, Yıldız) | Zehir Kazanı, Kara Büyü |
 
-Denge testi (`HeroTests.Balance_EveryHeroPair_WinRatesNotExtreme`) her kahraman çiftini bilgisayar vs bilgisayar 60 maç oynatır ve kazanma oranlarını log'a yazar (son ölçüm %33–%62).
+Denge testi (`HeroTests.Balance_EveryHeroPair_WinRatesNotExtreme`) her kahraman çiftini bilgisayar vs bilgisayar 60 maç oynatır ve kazanma oranlarını log'a yazar.
 
 ## Masa düzeni
 Masa ortadan altın çizgili bir şeritle ikiye ayrılır; zar tepsisi şeridin ortasındadır. Her oyuncunun kendi yarısında
@@ -32,7 +55,7 @@ Konumlar `Game/Table/BoardLayout.cs` içinde tek yerde tanımlıdır.
 ## Proje yapısı
 | Yol | İçerik |
 |---|---|
-| `Assets/Assets/Scripts/Core` | Oyun kuralları (Unity'den bağımsız): zar, kombinasyon, tur yöneticisi, kartlar, YZ |
+| `Assets/Assets/Scripts/Core` | Oyun kuralları (Unity'den bağımsız): zar, kombinasyon, tur ve aşamalar, tepki penceresi, kartlar, YZ |
 | `Assets/Assets/Scripts/Game` | Masa sahnesi ve düzeni (`Table/`), fizik zarlar, HUD, ana menü, kahraman seçimi, bilgisayar rakibi |
 | `Assets/Assets/Scripts/Editor` | `ZarDuello > Asset ve Sahneleri Kur` menüsü |
 | `Assets/Assets/Tests/Editor` | EditMode testleri |
