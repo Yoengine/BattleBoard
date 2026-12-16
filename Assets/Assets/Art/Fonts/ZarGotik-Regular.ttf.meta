@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 70e2fba839aa7fd4aa792f139986fdf9
+guid: 3664e7638c87daf4196419d55e74de86
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Jacquard 12
+  - Zar Gotik
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

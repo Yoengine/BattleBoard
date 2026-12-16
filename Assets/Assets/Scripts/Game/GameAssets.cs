@@ -31,8 +31,12 @@ namespace ZarDuello.Game
         public Texture2D iconSkull;
         public Texture2D playerBoard;
         public Texture2D diceAtlas;
-        [Tooltip("Ana ekran yazı tipi: Jacquard 12 (SIL OFL 1.1)")]
+        [Tooltip("Ana ekran yazı tipi: Zar Gotik (Germania One + Türkçe harfler, SIL OFL 1.1)")]
         public Font menuFont;
+        public Texture2D menuPanel;
+        public Texture2D menuButton;
+        public Texture2D menuOrnament;
+        public Texture2D menuTip;
         public Texture2D iconFullscreen;
         public Texture2D iconSoundOn;
         public Texture2D iconSoundOff;

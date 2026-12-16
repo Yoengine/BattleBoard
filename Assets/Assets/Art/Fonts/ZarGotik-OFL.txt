@@ -1,8 +1,13 @@
-Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard)
+Zar Gotik: Germania One (John Vargas Beltran) yazı tipinin değiştirilmiş sürümüdür.
+Eklenenler: Türkçe ğ Ğ ş Ş harfleri (Tools~/patch_gotik_font.py). Lisansın 'Reserved Font Name'
+maddesi gereği değiştirilmiş sürüm "Germania" adını taşımaz. Lisans aynen geçerlidir (SIL OFL 1.1).
+
+Copyright (c) 2011, John Vargas Beltrán (www.johnvargasbeltran.com|john.vargasbeltran@gmail.com),
+with Reserved Font Name "Germania".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

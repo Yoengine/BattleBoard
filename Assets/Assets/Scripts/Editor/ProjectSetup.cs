@@ -66,7 +66,11 @@ namespace ZarDuello.EditorTools
             assets.iconFullscreen = Tex("Icons/icon_fullscreen.png");
             assets.iconSoundOn = Tex("Icons/icon_sound_on.png");
             assets.iconSoundOff = Tex("Icons/icon_sound_off.png");
-            assets.menuFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Assets/Art/Fonts/Jacquard12-Regular.ttf");
+            assets.menuFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Assets/Art/Fonts/ZarGotik-Regular.ttf");
+            assets.menuPanel = Tex("UI/menu_panel.png");
+            assets.menuButton = Tex("UI/menu_button.png");
+            assets.menuOrnament = Tex("UI/menu_ornament.png");
+            assets.menuTip = Tex("UI/menu_tip.png");
             assets.iconSword = Tex("Icons/icon_sword.png");
             assets.iconStar = Tex("Icons/icon_star.png");
             assets.iconBolt = Tex("Icons/icon_bolt.png");

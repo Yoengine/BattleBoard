@@ -34,7 +34,11 @@ MonoBehaviour:
   iconSkull: {fileID: 2800000, guid: 393ba7ff893d8c7438091d770f4d0950, type: 3}
   playerBoard: {fileID: 2800000, guid: 02848d3e819c0174fa24c2a525c48507, type: 3}
   diceAtlas: {fileID: 2800000, guid: 1928dba5e93d6c44eb83cf1946860da2, type: 3}
-  menuFont: {fileID: 12800000, guid: 70e2fba839aa7fd4aa792f139986fdf9, type: 3}
+  menuFont: {fileID: 12800000, guid: 3664e7638c87daf4196419d55e74de86, type: 3}
+  menuPanel: {fileID: 2800000, guid: 4a1ad1ebeaa34f65ba6d49a908f5f0d9, type: 3}
+  menuButton: {fileID: 2800000, guid: e37b22c037ab4940be2c729a21dd526c, type: 3}
+  menuOrnament: {fileID: 2800000, guid: 74d40e4c81d1447db19cf5b07001ea64, type: 3}
+  menuTip: {fileID: 2800000, guid: b1b5e74b77d04c799a7ba156adee31a8, type: 3}
   iconFullscreen: {fileID: 2800000, guid: 6db5e206921046b8a1d8eb5e29927ceb, type: 3}
   iconSoundOn: {fileID: 2800000, guid: c644773b99e644928f02756b0df58138, type: 3}
   iconSoundOff: {fileID: 2800000, guid: 34e18774e7ef4454aaa6538fb7949c2d, type: 3}
