@@ -53,7 +53,8 @@ namespace ZarDuello.Game
                     _wait = ThinkDelay * 0.6f;
                     break;
                 case AiBrain.ActionType.GoToAttack: ok = _director.DoGoToAttack(); break;
-                case AiBrain.ActionType.SelectAbility: ok = _director.DoSelectAbility(a.Index); break;
+                case AiBrain.ActionType.SelectAbility: ok = _director.DoSelectAbility(a.Index, a.Options); break;
+                case AiBrain.ActionType.UseProtection: ok = _director.DoUseProtection(); break;
                 case AiBrain.ActionType.SkipAttack: ok = _director.DoSkipAttack(); break;
                 case AiBrain.ActionType.DefenseRoll: ok = _director.DoDefenseRoll(); break;
                 case AiBrain.ActionType.Pass: ok = _director.DoPass(); break;
