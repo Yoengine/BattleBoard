@@ -19,6 +19,7 @@ namespace ZarDuello.Game
         public Texture2D frameDefense;
         public Texture2D frameUtility;
         public Texture2D frameUpgrade;
+        public Texture2D frameWhite;
         public Texture2D iconPoison;
         public Texture2D iconStun;
         public Texture2D iconShield;

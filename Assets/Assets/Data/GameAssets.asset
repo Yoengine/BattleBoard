@@ -22,6 +22,7 @@ MonoBehaviour:
   frameDefense: {fileID: 2800000, guid: dccf27f9d77941a41ad1d4e1b35c3c7b, type: 3}
   frameUtility: {fileID: 2800000, guid: 742e851f788d22044b3b7f9b868d48f1, type: 3}
   frameUpgrade: {fileID: 2800000, guid: 8e3e399b3498ba74ca8956ab5537f225, type: 3}
+  frameWhite: {fileID: 2800000, guid: b1dbcdce5be24253a3ee71592f653159, type: 3}
   iconPoison: {fileID: 2800000, guid: 3833748c29372694aa8aee11c07f27e9, type: 3}
   iconStun: {fileID: 2800000, guid: d3600cbc172394941ac4840c4b85bc5c, type: 3}
   iconShield: {fileID: 2800000, guid: d88ca08390debee4ea6733a525dfbc67, type: 3}

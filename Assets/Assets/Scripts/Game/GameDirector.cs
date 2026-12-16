@@ -12,7 +12,7 @@ namespace ZarDuello.Game
     {
         public MatchController Match { get; private set; }
         public DiceTray Tray { get; private set; }
-        public bool Busy => Tray.Busy || _hud.OverlayOpen;
+        public bool Busy => Tray.Busy || _hud.OverlayOpen || _hud.ChoiceOpen;
 
         private GameAssets _assets;
         private HudView _hud;
@@ -50,6 +50,8 @@ namespace ZarDuello.Game
             Match.CardDrawn += (p, c) => Play(_assets.cardSlide);
             Match.GameEnded += OnGameEnded;
             Tray.DieClicked += OnDieClicked;
+            // Kart zarları değiştirince masadaki zarlar da güncellenir.
+            Match.DiceChangedByCard += () => { if (Match.TargetDice != null) Tray.ShowValues(Match.TargetDice); };
 
             Match.Start();
         }
@@ -156,15 +158,39 @@ namespace ZarDuello.Game
         /// <summary>Tepki penceresinde söz sahibi kart oynamıyor.</summary>
         public bool DoPass() => !Busy && Match.InResponse && Match.Pass(Match.Controller);
 
-        public bool DoPlayCard(int playerIndex, int handIndex)
+        /// <summary>
+        /// Kart oynar. Hedef seçtiren bir kartta hedef verilmezse (insan oyuncu) seçim paneli açılır
+        /// ve kart hedef seçilince oynanır.
+        /// </summary>
+        public bool DoPlayCard(int playerIndex, int handIndex, CardTarget target = null)
         {
             if (Busy) return false;
             var p = Match.Players[playerIndex];
             if (handIndex < 0 || handIndex >= p.Hand.Count) return false;
             var card = p.Hand[handIndex];
             if (!Match.CanPlay(p, card, out var reason)) { _hud.Toast(reason, new Color(1f, 0.6f, 0.5f)); return false; }
-            return Match.PlayCard(p, handIndex);
+            if (card.NeedsTarget && target == null)
+            {
+                if (IsAi(p)) return false;
+                new CardTargetFlow(this, _hud, p, card, t => FinishTargetedPlay(p, card, t)).Start();
+                _dirty = true;
+                return true;
+            }
+            return Match.PlayCard(p, handIndex, target);
         }
+
+        private void FinishTargetedPlay(PlayerState p, CardDef card, CardTarget t)
+        {
+            _hud.HideChoice();
+            _dirty = true;
+            int i = p.Hand.IndexOf(card);   // seçim sırasında el değişmedi ama yine de kartı yeniden bul
+            if (i < 0) return;
+            if (!Match.IsValidTarget(p, card, t, out var reason)) { _hud.Toast(reason, new Color(1f, 0.6f, 0.5f)); return; }
+            Match.PlayCard(p, i, t);
+        }
+
+        /// <summary>Seçim paneli kapandı (vazgeçildi).</summary>
+        internal void CancelChoice() { _hud.HideChoice(); _dirty = true; }
 
         public bool DoSacrifice(int playerIndex, int handIndex) => !Busy && Match.SacrificeCard(Match.Players[playerIndex], handIndex);
         public bool DoUndoSacrifice(int playerIndex) => !Busy && Match.UndoSacrifice(Match.Players[playerIndex]);
@@ -283,7 +309,7 @@ namespace ZarDuello.Game
             bool ai = IsAi(m.Controller) && m.Phase != Phase.GameOver;
             // Ör. "Tur 3 — Battle — Tepki: Oyuncu 2"
             string who = m.Phase == Phase.GameOver ? "" : $" — {(m.InResponse ? "Tepki" : "Sıra")}: {m.Controller.Name}";
-            _hud.SetBanner($"Tur {m.TurnNumber} — {PhaseInfo.Name(m.Phase)}{who}", Hint(m, ai));
+            _hud.SetBanner($"Tur {m.TurnNumber} — {PhaseInfo.Name(m.Phase)}{who}", Hint(m, ai, _hud.ChoiceOpen));
 
             bool battleDice = m.Phase == Phase.Battle && m.BattleStep != BattleStep.Response && m.Dice.HasRolled;
             if (battleDice)
@@ -332,9 +358,10 @@ namespace ZarDuello.Game
             return string.Join(", ", parts);
         }
 
-        private static string Hint(MatchController m, bool ai)
+        private static string Hint(MatchController m, bool ai, bool choosing)
         {
             if (ai) return m.InResponse ? "Rakip tepki vermeyi düşünüyor." : "Rakip hamlesini yapıyor.";
+            if (choosing) return "Kartın hedefini seçim panelinden seç (ya da vazgeç).";
             if (m.InResponse && m.Window.Kind == ResponseKind.LastDefence)
                 return "Defence sonu: savunma kartı oynayacak mısın? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";
             if (m.InResponse) return "Kart oynamak istiyor musun? Kartın \"Oyna\" düğmesine bas ya da Pas geç.";

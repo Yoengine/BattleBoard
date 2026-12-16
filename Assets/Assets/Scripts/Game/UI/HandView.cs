@@ -52,7 +52,7 @@ namespace ZarDuello.Game
                 ? (match.Window.Kind == ResponseKind.LastDefence
                     ? $"{owner.Name}: Savunma kartı oynayacak mısın? ({owner.Hand.Count} kart)"
                     : $"{owner.Name}: Kart oynamak istiyor musun? ({owner.Hand.Count} kart)")
-                : $"{owner.Name}: eldeki kartlar ({owner.Hand.Count})  |  Feda: +1 enerji";
+                : $"{owner.Name}: eldeki kartlar ({owner.Hand.Count})  |  Feda: enerji kazandırır";
             int undoable = match.UndoableSacrifices(owner);
             _undo.gameObject.SetActive(undoable > 0);
             _undo.interactable = match.CanUndoSacrifice(owner);
@@ -140,13 +140,14 @@ namespace ZarDuello.Game
             return root;
         }
 
-        /// <summary>Çerçeve kartın rengine göre: yeşil, mavi, kırmızı.</summary>
+        /// <summary>Çerçeve kartın rengine göre: yeşil, mavi, kırmızı, beyaz.</summary>
         private static Texture Frame(GameAssets a, CardColor c)
         {
             switch (c)
             {
                 case CardColor.Yesil: return a.frameUtility;   // yeşil çerçeve
                 case CardColor.Mavi: return a.frameDefense;    // mavi çerçeve
+                case CardColor.Beyaz: return a.frameWhite != null ? a.frameWhite : a.frameUpgrade; // beyaz çerçeve
                 default: return a.frameAttack;                 // kırmızı çerçeve
             }
         }
@@ -158,6 +159,7 @@ namespace ZarDuello.Game
             {
                 case CardColor.Yesil: return a.iconStar;
                 case CardColor.Mavi: return a.iconSword;
+                case CardColor.Beyaz: return a.iconEnergy;
                 default: return a.iconShield;
             }
         }

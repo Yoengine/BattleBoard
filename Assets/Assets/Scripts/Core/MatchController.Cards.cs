@@ -2,11 +2,14 @@ using System;
 
 namespace ZarDuello.Core
 {
-    /// <summary>Kart sistemi: deste, el, çekme, enerji için feda etme ve kart oynama.</summary>
+    /// <summary>
+    /// Kart sistemi: deste, el, çekme, feda ve kart oynama.
+    /// Enerji kalıcı değildir: kart oynamak için o an kart feda edilir; kart oynandıktan sonra
+    /// artan enerji yok olur. Aşama ya da söz değişince kullanılmayan enerji de yok olur.
+    /// </summary>
     public partial class MatchController
     {
         public const int StartingHand = 4;
-        public const int EnergyPerSacrifice = 1;
 
         public event Action<PlayerState, CardDef> CardPlayed;
         public event Action<PlayerState, CardDef> CardSacrificed;
@@ -111,6 +114,7 @@ namespace ZarDuello.Core
         public bool CanPlay(PlayerState p, CardDef card, out string reason)
         {
             var timing = CurrentTimingFor(p);
+            if (card.Timing == CardTiming.None) { reason = "Bu kart oynanmaz, yalnızca feda edilir."; return false; }
             if (timing == CardTiming.None) { reason = "Şu an kart oynayamazsın."; return false; }
             if ((card.Timing & timing) == 0)
             { reason = $"{CardColorInfo.Name(card.Color)} kart şu an oynanamaz (oynanabildiği yer: {CardTimingInfo.Describe(card.Timing)})."; return false; }
@@ -125,31 +129,42 @@ namespace ZarDuello.Core
                 if (e.Kind == CardEffectKind.PreventDamage)
                 {
                     // Yalnızca saldırıya uğrayan (pasif) oyuncu hasar engelleyebilir.
-                    if (Pending == null || Pending.Outcome.Damage <= 0 || p != Opponent) { reason = "Engellenecek saldırı yok."; return false; }
+                    if (Pending == null || Pending.Fizzled || Pending.Outcome.Damage <= 0 || p != Opponent) { reason = "Engellenecek saldırı yok."; return false; }
                     if (Pending.Outcome.Unblockable) { reason = "Bu saldırı savunulamaz."; return false; }
                 }
             }
+            if (card.NeedsTarget && !HasAnyTarget(p, card, out reason)) return false;
             reason = null;
             return true;
         }
 
         public bool CanPlay(PlayerState p, CardDef card) => CanPlay(p, card, out _);
 
-        public bool PlayCard(PlayerState p, int handIndex)
+        /// <summary>
+        /// Kartı oynar. Hedef seçtiren kartlarda target zorunludur (zar, yüz, oyuncu, efekt).
+        /// Bedel o an elde olan enerjiden ödenir; artan enerji yok olur.
+        /// </summary>
+        public bool PlayCard(PlayerState p, int handIndex, CardTarget target = null)
         {
             if (handIndex < 0 || handIndex >= p.Hand.Count) return false;
             var card = p.Hand[handIndex];
             if (!CanPlay(p, card, out var reason)) { Log(reason); return false; }
+            if (card.NeedsTarget && !IsValidTarget(p, card, target, out reason)) { Log(reason); return false; }
 
             p.SpendEnergy(card.Cost);
-            if (card.Cost > 0) ForgetSacrifices(p); // enerji harcandı: fedalar kesinleşti
+            ForgetSacrifices(p); // fedalar kesinleşti
             p.Hand.RemoveAt(handIndex);
             p.Discard.Add(card);
             Log($"{p.Name} oynadı: {card.Name}");
+            DiscardLeftoverEnergy(p); // enerji kalıcı değil: artan kısım yok olur
             CardPlayed?.Invoke(p, card);
 
             var foe = Players[1 - p.Index];
-            foreach (var e in card.Effects) ApplyEffect(p, foe, e);
+            foreach (var e in card.Effects)
+            {
+                if (e.NeedsTarget) ApplyTargetEffect(p, e, target);
+                else ApplyEffect(p, foe, e);
+            }
             p.Notify();
             if (AfterDirectEffect()) return true;
             OnResponseCardPlayed(p); // tepki penceresindeyse söz karşıya geçer
@@ -163,11 +178,20 @@ namespace ZarDuello.Core
             var card = p.Hand[handIndex];
             p.Hand.RemoveAt(handIndex);
             p.Discard.Add(card);
-            p.GainEnergy(EnergyPerSacrifice);
-            _sacrifices.Add(new SacrificeRecord(p, card, handIndex));
-            Log($"{p.Name} {card.Name} kartını feda etti (+{EnergyPerSacrifice} enerji).");
+            int gained = card.SacrificeValue;
+            p.GainEnergy(gained);
+            _sacrifices.Add(new SacrificeRecord(p, card, handIndex, gained));
+            Log($"{p.Name} {card.Name} kartını feda etti (+{gained} enerji).");
             CardSacrificed?.Invoke(p, card);
             return true;
+        }
+
+        /// <summary>Kullanılmayan enerji yok olur (enerji bir sonraki karta taşınmaz).</summary>
+        private void DiscardLeftoverEnergy(PlayerState p)
+        {
+            if (p.Energy <= 0) return;
+            Log($"{p.Name}: kullanılmayan {p.Energy} enerji yok oldu.");
+            p.ResetEnergy();
         }
 
         // ---------------------------------------------------------- feda geri alma
@@ -178,7 +202,8 @@ namespace ZarDuello.Core
             public readonly PlayerState Player;
             public readonly CardDef Card;
             public readonly int HandIndex;
-            public SacrificeRecord(PlayerState p, CardDef c, int i) { Player = p; Card = c; HandIndex = i; }
+            public readonly int Gained;     // fedadan kazanılan enerji
+            public SacrificeRecord(PlayerState p, CardDef c, int i, int gained) { Player = p; Card = c; HandIndex = i; Gained = gained; }
         }
 
         /// <summary>
@@ -204,7 +229,7 @@ namespace ZarDuello.Core
             if (_sacrifices.Count == 0 || !CanSacrifice(p)) return false;
             var top = _sacrifices[_sacrifices.Count - 1];
             return top.Player == p
-                && p.Energy >= EnergyPerSacrifice          // kazanılan enerji hâlâ duruyor
+                && p.Energy >= top.Gained                   // kazanılan enerji hâlâ duruyor
                 && p.Discard.Contains(top.Card);            // kart atılanlar yığınında (karıştırılmamış)
         }
 
@@ -218,8 +243,8 @@ namespace ZarDuello.Core
             p.Discard.RemoveAt(p.Discard.LastIndexOf(top.Card));
             // Kartı eski yerine koy (el o arada değiştiyse sona ekle).
             p.Hand.Insert(Math.Min(top.HandIndex, p.Hand.Count), top.Card);
-            p.SpendEnergy(EnergyPerSacrifice);
-            Log($"{p.Name} {top.Card.Name} fedasını geri aldı (-{EnergyPerSacrifice} enerji).");
+            p.SpendEnergy(top.Gained);
+            Log($"{p.Name} {top.Card.Name} fedasını geri aldı (-{top.Gained} enerji).");
             SacrificeUndone?.Invoke(p, top.Card);
             return true;
         }
@@ -227,7 +252,13 @@ namespace ZarDuello.Core
         /// <summary>Oyuncu enerji harcadığında onun fedaları artık geri alınamaz.</summary>
         private void ForgetSacrifices(PlayerState p) => _sacrifices.RemoveAll(s => s.Player == p);
 
-        partial void OnPhaseChangedPartial() => _sacrifices.Clear();
+        /// <summary>Aşama, adım ya da söz değişti: fedalar kesinleşir, kullanılmayan enerji yok olur.</summary>
+        partial void OnPhaseChangedPartial(bool phaseChanged)
+        {
+            _sacrifices.Clear();
+            // Enerji kalıcı değildir: bir sonraki aşamaya geçince kullanılmayan enerji yok olur.
+            if (phaseChanged) foreach (var p in Players) DiscardLeftoverEnergy(p);
+        }
 
         private void ApplyEffect(PlayerState self, PlayerState foe, CardEffect e)
         {
@@ -235,7 +266,11 @@ namespace ZarDuello.Core
             {
                 case CardEffectKind.NextAttackBonus:
                     // Bekleyen bir saldırı varsa (tepki penceresi) bonus doğrudan ona eklenir.
-                    if (self == Active && Pending != null && Pending.Outcome.Damage > 0) Pending.Outcome.Damage += e.Amount;
+                    if (self == Active && Pending != null && Pending.Outcome.Damage > 0)
+                    {
+                        Pending.BonusDamage += e.Amount;
+                        Pending.Outcome.Damage += e.Amount;
+                    }
                     else self.NextAttackBonus += e.Amount;
                     break;
                 case CardEffectKind.DirectDamage:

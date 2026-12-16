@@ -5,7 +5,10 @@ Unity 6000.3.20f1, URP.
 
 ## Oynanış
 - 2 oyuncu, 30 can. Oyun başında her oyuncu bir **kahraman** seçer (bilgisayara karşı modda bilgisayar farklı bir kahraman alır).
-- Enerji yalnızca elden kart **feda ederek** kazanılır (+1). Aynı aşamada ve enerji harcanmadan önce **Fedayı Geri Al** ile son feda geri alınabilir (son yapılan ilk geri alınır).
+- Enerji yalnızca elden kart **feda ederek** kazanılır (çoğu kart +1, Değerli Ganimet +2). Enerji kalıcı değildir:
+  kart oynanınca artan enerji ve bir sonraki aşamaya geçince kullanılmayan enerji yok olur.
+  Aynı aşamada ve enerji harcanmadan önce **Fedayı Geri Al** ile son feda geri alınabilir (son yapılan ilk geri alınır).
+- Deste: her kahramanda aynı olan 18 **ortak kart** + kahramanın 2 **özel kartı** (20 kart).
 - Tur: **Pre → Income → Main 1 → Battle → Defence → Main 2 → End** (ayrıntılar aşağıda).
 - Zar kombinasyonları (üçlü, dörtlü, ful, küçük/büyük seri…) kahraman yeteneklerini tetikler.
 - Savunma: 3 zar; her Kalkan 2 hasar engeller, her Kılıç 1 hasar yansıtır.
@@ -37,9 +40,33 @@ Rakibi hedeflemeyen yetenekte (ör. yalnızca iyileştirme) Defence atlanır; sa
 
 | Renk | Etiket | Kim / ne zaman | Kartlar |
 |---|---|---|---|
-| 🟢 Yeşil | ANA | Aktif oyuncu, Main 1 ve Main 2 | Ani Darbe, Zehirli Ok, Sersemletici Vuruş, Şifalı İksir, Panzehir, Hızlı Düşünce, Bileme Taşı, Demir Zırh, Bekçi Yemini, Hücum Emri, Zehir Kazanı, Kara Büyü |
-| 🔵 Mavi | SAVAŞ | Aktif oyuncu, Battle ve Defence (zar atarken ve tepki sırasında) | Keskin Kenar, Savaş Narası, Şans Tılsımı |
-| 🔴 Kırmızı | SAVUNMA | Battle ve Defence'ta aktif oyuncu, ayrıca pasif oyuncu tepki olarak | Siper, Sağlam Duruş, Kalkan Kaldır |
+| 🟢 Yeşil | ANA | Aktif oyuncu, Main 1 ve Main 2 | Bilge Kitabı, Hızlı Düşünce, Arınma, Lanet Aktarımı, Bekçi Yemini, Hücum Emri, Zehir Kazanı, Kara Büyü |
+| 🔵 Mavi | SAVAŞ | Aktif oyuncu, Battle ve Defence (zar atarken ve tepki sırasında) | Usta Eli, Ayna Zar, Savaş Narası |
+| 🔴 Kırmızı | SAVUNMA | Battle ve Defence'ta aktif oyuncu, ayrıca pasif oyuncu tepki olarak | Kader Değiştir, Zar Büyüsü, İnce Ayar, Sarsıntı, Sağlam Duruş |
+| ⚪ Beyaz | ÖZEL | Sabit kuralı yok, kartta ne yazıyorsa; sınırları genelde kırmızıya benzer | Değerli Ganimet, Demir Kalkan, Küçük Kalkan, Koruyucu Muska |
+
+**Ortak kartlar** (her destede; adet × kart, maliyet):
+
+| Kart | Adet | Renk | Enerji | Etki |
+|---|---|---|---|---|
+| Kader Değiştir | 1 | Kırmızı | 3 | 2 zarı dilediğin yüze çevir. |
+| Zar Büyüsü | 1 | Kırmızı | 2 | 1 zarı dilediğin yüze çevir. |
+| Değerli Ganimet | 2 | Beyaz | – | Oynanmaz; feda edilince 2 enerji verir. |
+| Usta Eli | 2 | Mavi | 1 | Kendi zarlarından birini dilediğin yüze çevir. |
+| İnce Ayar | 2 | Kırmızı | 1 | Bir zarın değerini 1 artır ya da azalt (1'in altı, 6'nın üstü olmaz). |
+| Ayna Zar | 1 | Mavi | 1 | Kendi zarlarından birini başka bir zarınla aynı yap. |
+| Bilge Kitabı | 1 | Yeşil | 2 | 3 kart çek. |
+| Hızlı Düşünce | 1 | Yeşil | 1 | 2 kart çek. |
+| Sarsıntı | 1 | Kırmızı | 1 | Rakibe zarlarından birini yeniden attır. |
+| Demir Kalkan | 1 | Beyaz | 1 | Saldırıya uğrarken: 6 hasar engelle. |
+| Küçük Kalkan | 1 | Beyaz | 0 | Saldırıya uğrarken: 2 hasar engelle. |
+| Koruyucu Muska | 1 | Beyaz | 0 | Bir durum efektini kaldır ya da sana verilmek üzere olan efekti engelle. |
+| Arınma | 2 | Yeşil | 0 | Sende ya da rakipte bir durum efektini kaldır. |
+| Lanet Aktarımı | 1 | Yeşil | 1 | Bir durum efektini bir oyuncudan alıp diğerine ver. |
+
+Zar kartları o anki zarlara etki eder: Battle'da saldırı zarları, Defence'ta (savunma zarı atıldıktan sonra) savunma zarları.
+Battle tepkisinde zarlar değişirse bekleyen yetenek yeniden hesaplanır; şartı artık sağlanmıyorsa boşa gider.
+Hedef seçtiren kartlarda oyna'ya basınca seçim paneli açılır (zar, yüz, ±1, örnek zar ya da oyuncu ve efekt).
 
 Hasar engelleyen kartları yalnızca saldırıya uğrayan oyuncu oynayabilir. Renk içeride `CardTiming` bayraklarına çevrilir
 (Main1, Main2, Battle, ResponseOwnTurn, ResponseFoeTurn); kart oynanamadığında arayüz nerede oynanabildiğini söyler.

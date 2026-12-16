@@ -110,7 +110,7 @@ namespace ZarDuello.Game
             "Tur akışı (sırası gelen AKTİF, diğeri PASİF oyuncu):\n" +
             "1. Pre: Tur başı efektleri (ör. zehir) uygulanır.\n" +
             "2. Income: Elin 5 karta (kahramanın el limitine) tamamlanır.\n" +
-            "3. Main 1: Kart oyna ya da enerji için kart FEDA et (+1 enerji).\n" +
+            "3. Main 1: Kart oyna ya da enerji için kart FEDA et (+1 enerji; Değerli Ganimet +2).\n" +
             "4. Battle: 5 zar, 3 atış; zar tutmak için tıkla. Sonra bir yetenek seç.\n" +
             "   Tepki: Pasif oyuncu kart oynayabilir; oynarsa aktife sorulur, soru pasife döner.\n" +
             "   Pasif pas geçince yetenek uygulanır.\n" +
@@ -126,7 +126,10 @@ namespace ZarDuello.Game
             "• Sersemletme: Sonraki zar aşamasında 1 atış hakkın eksik olur.\n" +
             "• Kalkan: Gelen hasarı yığın kadar emer.\n\n" +
             "Kart renkleri: Yeşil = aktif oyuncu, Main 1 ve Main 2. Mavi = aktif oyuncu, Battle ve Defence.\n" +
-            "Kırmızı = Battle ve Defence'ta aktif ya da pasif (tepki olarak) oyuncu.";
+            "Kırmızı = Battle ve Defence'ta aktif ya da pasif (tepki olarak) oyuncu.\n" +
+            "Beyaz = kartta ne yazıyorsa (ör. Değerli Ganimet oynanmaz, yalnızca feda edilir).\n" +
+            "Enerji kalıcı değil: kart oynayınca artan enerji, aşama değişince kullanılmayan enerji yok olur.\n" +
+            "Zar kartları Battle'da saldırı, Defence'ta savunma zarlarını değiştirir; şartı bozulan yetenek boşa gider.";
 
         private void ToggleRules() => _rules.SetActive(!_rules.activeSelf);
 

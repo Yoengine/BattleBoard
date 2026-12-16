@@ -23,8 +23,15 @@ namespace ZarDuello.Game
         private Action _onA, _onB;
         private readonly Text _toast;
         private float _toastTime;
+        private readonly RectTransform _choice;
+        private readonly Text _choiceTitle;
+        private readonly List<Button> _choiceButtons = new List<Button>();
+        private readonly Button _choiceCancel;
+        private Action _onCancel;
 
         public bool OverlayOpen => _overlay.gameObject.activeSelf;
+        /// <summary>Kart hedefi seçtiren panel açık mı?</summary>
+        public bool ChoiceOpen => _choice.gameObject.activeSelf;
 
         public HudView(Transform canvas)
         {
@@ -95,7 +102,47 @@ namespace ZarDuello.Game
             _overlayA = Ui.Button("A", box.transform, "", () => _onA?.Invoke(), 28);
             _overlayB = Ui.Button("B", box.transform, "", () => _onB?.Invoke(), 28);
             _overlay.gameObject.SetActive(false);
+
+            // Seçim paneli (kart hedefi: zar, yüz, oyuncu, efekt). Zarlar görünsün diye tam ekran değil.
+            var ch = Ui.Image("Seçim", canvas, Ui.Dark);
+            ch.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, -120), new Vector2(760, 330));
+            ch.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            _choice = ch.rectTransform;
+            _choiceTitle = Ui.Text("Başlık", ch.transform, "", 28, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _choiceTitle.rectTransform.PlaceTopLeft(16, 10, 728, 48);
+            _choiceCancel = Ui.Button("Vazgeç", ch.transform, "Vazgeç", () => _onCancel?.Invoke(), 22);
+            _choiceCancel.GetComponent<RectTransform>().PlaceTopLeft(580, 272, 164, 44);
+            _choice.gameObject.SetActive(false);
         }
+
+        /// <summary>
+        /// Seçenek düğmeleri gösterir (en çok 12, üç sütun). Seçilen düğmenin eylemi çağrılır;
+        /// panel kapanmaz, akışı yöneten taraf bir sonraki soruyu sorar ya da HideChoice der.
+        /// </summary>
+        public void ShowChoice(string title, IList<(string Label, Action OnClick)> options, Action onCancel)
+        {
+            _choiceTitle.text = title;
+            _onCancel = onCancel;
+            while (_choiceButtons.Count < options.Count)
+                _choiceButtons.Add(Ui.Button($"Seçenek {_choiceButtons.Count}", _choice, "", null, 22));
+            for (int i = 0; i < _choiceButtons.Count; i++)
+            {
+                var b = _choiceButtons[i];
+                bool on = i < options.Count;
+                b.gameObject.SetActive(on);
+                if (!on) continue;
+                b.SetLabel(options[i].Label);
+                b.onClick.RemoveAllListeners();
+                var act = options[i].OnClick;
+                b.onClick.AddListener(() => act());
+                int col = i % 3, row = i / 3;
+                b.GetComponent<RectTransform>().PlaceTopLeft(16 + col * 246, 66 + row * 50, 236, 44);
+            }
+            _choice.gameObject.SetActive(true);
+            _choice.SetAsLastSibling();
+        }
+
+        public void HideChoice() => _choice.gameObject.SetActive(false);
 
         public void SetBanner(string title, string hint)
         {

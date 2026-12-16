@@ -64,10 +64,19 @@ namespace ZarDuello.Core
     {
         public AbilityDef Ability;
         public AbilityOutcome Outcome;
+        public int BonusDamage;     // kartlardan ve geliştirmelerden gelen ek hasar
+        public bool Fizzled;        // zarlar değişti, yeteneğin şartı artık sağlanmıyor
         public int ExtraBlock;      // savunma kartlarından gelen ek engel
         public bool DefenceRolled;  // savunma zarı atıldı mı
         public int DiceBlock;       // savunma zarlarındaki Kalkanlardan gelen engel
         public int Reflect;         // savunma zarlarındaki Kılıçlardan gelen yansıtma
+        public bool BlockPoison;    // Koruyucu Muska: bu saldırının Zehiri verilmez
+        public bool BlockStun;      // Koruyucu Muska: bu saldırının Sersemletmesi verilmez
+
+        /// <summary>Bu saldırı rakibe şu efekti verecek mi (engellenmemişse)?</summary>
+        public bool WillGive(StatusType s) =>
+            s == StatusType.Zehir ? Outcome.Poison > 0 && !BlockPoison
+            : s == StatusType.Sersemletme && Outcome.Stun > 0 && !BlockStun;
     }
 
     /// <summary>
@@ -273,12 +282,14 @@ namespace ZarDuello.Core
 
             var ability = Active.Hero.Abilities[abilityIndex];
             var outcome = ability.Resolve(CurrentResult);
+            int bonus = 0;
             if (outcome.Damage > 0)
             {
-                outcome.Damage += Active.NextAttackBonus + Active.PermanentDamageBonus;
+                bonus = Active.NextAttackBonus + Active.PermanentDamageBonus;
+                outcome.Damage += bonus;
                 Active.NextAttackBonus = 0;
             }
-            Pending = new PendingAttack { Ability = ability, Outcome = outcome };
+            Pending = new PendingAttack { Ability = ability, Outcome = outcome, BonusDamage = bonus };
             Log($"{Active.Name} yeteneğini seçti: {ability.Name}.");
 
             BattleStep = BattleStep.Response;
@@ -299,7 +310,18 @@ namespace ZarDuello.Core
         private void ApplyPendingAbility()
         {
             var ability = Pending.Ability;
+            // Tepkide engellenen efektler verilmez.
+            if (Pending.BlockPoison) Pending.Outcome.Poison = 0;
+            if (Pending.BlockStun) Pending.Outcome.Stun = 0;
             var outcome = Pending.Outcome;
+            if (Pending.Fizzled)
+            {
+                // Tepki sırasında zarlar değişti ve yeteneğin şartı artık sağlanmıyor.
+                Log($"{ability.Name} boşa gitti: zarlar artık şartı sağlamıyor.");
+                Pending = null;
+                SetPhase(Phase.Main2);
+                return;
+            }
             Log($"{Active.Name} → {ability.Name}!");
             AbilityUsed?.Invoke(Active, ability);
 
@@ -350,10 +372,8 @@ namespace ZarDuello.Core
         {
             if (Phase != Phase.Defence || DefenceStep != DefenceStep.Roll) return false;
             if (!DefenseDice.ApplyRoll(indices, faces)) return false;
-            var r = new DiceResult(DefenseDice.Values);
             Pending.DefenceRolled = true;
-            Pending.DiceBlock = r.Count(DiceFace.Kalkan) * BlockPerShieldFace;
-            Pending.Reflect = r.Count(DiceFace.Kilic) * ReflectPerSwordFace;
+            ScoreDefenceDice();
             Log($"{Opponent.Name} savunma zarı: {FacesText(DefenseDice.Values)} → {Pending.DiceBlock} engel, {Pending.Reflect} geri yansıtma.");
 
             DefenceStep = DefenceStep.Response;
@@ -369,6 +389,42 @@ namespace ZarDuello.Core
             for (int k = 0; k < idx.Length; k++) faces[k] = (DiceFace)Rng.Range(1, 7);
             return CompleteDefenseRoll(idx, faces);
         }
+
+        /// <summary>Savunma zarlarından engel ve yansıtmayı hesaplar.</summary>
+        private void ScoreDefenceDice()
+        {
+            var r = new DiceResult(DefenseDice.Values);
+            Pending.DiceBlock = r.Count(DiceFace.Kalkan) * BlockPerShieldFace;
+            Pending.Reflect = r.Count(DiceFace.Kilic) * ReflectPerSwordFace;
+        }
+
+        /// <summary>
+        /// Kartlarla zar değiştirildikten sonra: bekleyen yetenek yeni zarlarla yeniden hesaplanır
+        /// (şart sağlanmıyorsa boşa gider), Defence'ta engel ve yansıtma yeniden hesaplanır.
+        /// </summary>
+        private void AfterDiceChangedByCard()
+        {
+            if (Phase == Phase.Battle && Pending != null)
+            {
+                var r = CurrentResult;
+                bool met = Pending.Ability.IsMet(r);
+                if (!met && !Pending.Fizzled) Log($"Zarlar değişti: {Pending.Ability.Name} artık kullanılamıyor.");
+                Pending.Fizzled = !met;
+                if (met)
+                {
+                    var o = Pending.Ability.Resolve(r);
+                    if (o.Damage > 0) o.Damage += Pending.BonusDamage;
+                    Pending.Outcome = o;
+                }
+            }
+            else if (Phase == Phase.Defence && Pending != null && Pending.DefenceRolled)
+                ScoreDefenceDice();
+            DiceChangedByCard?.Invoke();
+            RaiseChanged();
+        }
+
+        /// <summary>Kartla zar değişti (görsel zarlar güncellensin).</summary>
+        public event Action DiceChangedByCard;
 
         /// <summary>Savunmanın toplam engeli: zar + kalıcı geliştirme + savunma kartları.</summary>
         public int TotalBlock => Pending == null ? 0 : Pending.DiceBlock + Opponent.PermanentBlockBonus + Pending.ExtraBlock;
@@ -387,8 +443,8 @@ namespace ZarDuello.Core
             }
             else if (o.Damage > 0) Log($"{target.Name} saldırının tamamını engelledi!");
 
-            if (o.Poison > 0) { target.AddStatus(StatusType.Zehir, o.Poison); Log($"{target.Name} {o.Poison} Zehir aldı."); }
-            if (o.Stun > 0) { target.AddStatus(StatusType.Sersemletme, o.Stun); Log($"{target.Name} sersemledi."); }
+            if (o.Poison > 0 && !Pending.BlockPoison) { target.AddStatus(StatusType.Zehir, o.Poison); Log($"{target.Name} {o.Poison} Zehir aldı."); }
+            if (o.Stun > 0 && !Pending.BlockStun) { target.AddStatus(StatusType.Sersemletme, o.Stun); Log($"{target.Name} sersemledi."); }
 
             if (reflected > 0)
             {
@@ -481,7 +537,7 @@ namespace ZarDuello.Core
         private void SetPhase(Phase p)
         {
             Phase = p;
-            OnPhaseChangedPartial(); // aşama değişince feda geri alma hakkı biter
+            OnPhaseChangedPartial(true); // aşama değişti: feda geri alma biter, artan enerji yok olur
             PhaseChanged?.Invoke(p);
             RaiseChanged();
         }
@@ -489,7 +545,7 @@ namespace ZarDuello.Core
         /// <summary>Aşama içindeki adım ya da söz sahibi değişti (feda geri alma hakkı da biter).</summary>
         private void RaisePhaseStepChanged()
         {
-            OnPhaseChangedPartial();
+            OnPhaseChangedPartial(false);
             RaiseChanged();
         }
 
@@ -504,7 +560,7 @@ namespace ZarDuello.Core
         partial void OnMatchStartPartial();
         partial void OnIncomePartial(PlayerState player);
         partial void OnTurnEndPartial(PlayerState player);
-        partial void OnPhaseChangedPartial();
+        partial void OnPhaseChangedPartial(bool phaseChanged);
 
         private void OnMatchStart() => OnMatchStartPartial();
         private void OnIncome(PlayerState p) => OnIncomePartial(p);
