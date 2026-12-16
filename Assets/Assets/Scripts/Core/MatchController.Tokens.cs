@@ -132,10 +132,10 @@ namespace ZarDuello.Core
 
             var card = p.Hand[handIndex];
             p.Hand.RemoveAt(handIndex);
-            p.Discard.Add(card);
+            p.AddToDiscard(card, hidden: true);
             CardSacrificed?.Invoke(p, card);
             set.SetValue(dieIndex, (DiceFace)v);
-            Log($"{p.Name} {card.Name} kartını feda etti: {dieIndex + 1}. zar {(delta > 0 ? "+1" : "-1")} → {DiceFaceInfo.Name((DiceFace)v, p.Hero.Dice)}");
+            Log($"{p.Name} bir kartını feda etti: {dieIndex + 1}. zar {(delta > 0 ? "+1" : "-1")} → {DiceFaceInfo.Name((DiceFace)v, p.Hero.Dice)}");
             p.Notify();
             AfterDiceChangedByCard();
             return true;
@@ -161,7 +161,7 @@ namespace ZarDuello.Core
                 last = i;
                 var c = Active.Hand[i];
                 Active.Hand.RemoveAt(i);
-                Active.Discard.Add(c);
+                Active.AddToDiscard(c, hidden: true);
                 n++;
             }
             if (n == 0) return;
@@ -197,16 +197,14 @@ namespace ZarDuello.Core
                 foreach (int i in discard) if (i >= 0 && i < p.Hand.Count && !idx.Contains(i)) idx.Add(i);
             for (int i = p.Hand.Count - 1; idx.Count < over && i >= 0; i--) if (!idx.Contains(i)) idx.Add(i);
             idx.Sort(); idx.Reverse();
-            var names = new System.Collections.Generic.List<string>();
             foreach (int i in idx.GetRange(0, over))
             {
                 var c = p.Hand[i];
                 p.Hand.RemoveAt(i);
-                p.Discard.Add(c);
-                names.Add(c.Name);
+                p.AddToDiscard(c, hidden: true); // elden atılan kartlar rakibe gösterilmez
             }
             p.Notify();
-            Log($"{p.Name} el sınırını ({HandLimitOf(p)}) aştı, attı: {string.Join(", ", names)}.");
+            Log($"{p.Name} el sınırını ({HandLimitOf(p)}) aştı, {over} kart attı.");
         }
     }
 }

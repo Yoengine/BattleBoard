@@ -19,7 +19,7 @@ namespace ZarDuello.Core
         {
             foreach (var p in Players)
             {
-                p.Deck.Clear(); p.Hand.Clear(); p.Discard.Clear();
+                p.Deck.Clear(); p.Hand.Clear(); p.Discard.Clear(); p.DiscardHidden.Clear();
                 if (DeckFactory != null) p.Deck.AddRange(DeckFactory(p));
                 else p.Deck.AddRange(CardDatabase.DeckFor(p.Hero));
                 Shuffle(p);
@@ -77,6 +77,7 @@ namespace ZarDuello.Core
                     if (p.Discard.Count == 0) return;
                     p.Deck.AddRange(p.Discard);
                     p.Discard.Clear();
+                    p.DiscardHidden.Clear();
                     Shuffle(p);
                     if (log) Log($"{p.Name} atılan kartları karıştırıp desteye geri koydu.");
                 }
@@ -161,7 +162,7 @@ namespace ZarDuello.Core
             p.SpendEnergy(card.Cost);
             ForgetSacrifices(p); // fedalar kesinleşti
             p.Hand.RemoveAt(handIndex);
-            p.Discard.Add(card);
+            p.AddToDiscard(card, hidden: false);
             Log($"{p.Name} oynadı: {card.Name}");
             DiscardLeftoverEnergy(p); // enerji kalıcı değil: artan kısım yok olur
             CardPlayed?.Invoke(p, card);
@@ -184,11 +185,12 @@ namespace ZarDuello.Core
             if (!CanSacrifice(p)) return false;
             var card = p.Hand[handIndex];
             p.Hand.RemoveAt(handIndex);
-            p.Discard.Add(card);
+            p.AddToDiscard(card, hidden: true); // feda edilen kart rakibe gösterilmez
             int gained = card.SacrificeValue;
             p.GainEnergy(gained);
             _sacrifices.Add(new SacrificeRecord(p, card, handIndex, gained));
-            Log($"{p.Name} {card.Name} kartını feda etti (+{gained} enerji).");
+            // Hangi kartın feda edildiği yazılmaz, yalnızca kazanılan enerji.
+            Log($"{p.Name} bir kartını feda etti (+{gained} enerji).");
             CardSacrificed?.Invoke(p, card);
             return true;
         }
@@ -247,11 +249,14 @@ namespace ZarDuello.Core
             var top = _sacrifices[_sacrifices.Count - 1];
             _sacrifices.RemoveAt(_sacrifices.Count - 1);
 
-            p.Discard.RemoveAt(p.Discard.LastIndexOf(top.Card));
+            p.SyncDiscardFlags();
+            int at = p.Discard.LastIndexOf(top.Card);
+            p.Discard.RemoveAt(at);
+            p.DiscardHidden.RemoveAt(at);
             // Kartı eski yerine koy (el o arada değiştiyse sona ekle).
             p.Hand.Insert(Math.Min(top.HandIndex, p.Hand.Count), top.Card);
             p.SpendEnergy(top.Gained);
-            Log($"{p.Name} {top.Card.Name} fedasını geri aldı (-{top.Gained} enerji).");
+            Log($"{p.Name} seçili kartının fedasını geri aldı (-{top.Gained} enerji).");
             SacrificeUndone?.Invoke(p, top.Card);
             return true;
         }
