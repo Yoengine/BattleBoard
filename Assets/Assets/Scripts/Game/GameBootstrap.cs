@@ -24,7 +24,7 @@ namespace ZarDuello.Game
             Application.runInBackground = true;
 #endif
             var table = TableBuilder.Build(assets);
-            var tray = DiceTray.Create(table, assets, new Vector3(0f, 0f, 0f), new Vector2(6.2f, 3.4f), 0.62f, 5);
+            var tray = DiceTray.Create(table, assets, BoardLayout.TrayCenter, BoardLayout.TraySize, 0.62f, 5);
             Director = gameObject.AddComponent<GameDirector>();
             Director.Init(assets, tray);
         }
