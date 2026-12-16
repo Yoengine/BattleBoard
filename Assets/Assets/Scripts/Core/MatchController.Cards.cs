@@ -19,7 +19,7 @@ namespace ZarDuello.Core
             {
                 p.Deck.Clear(); p.Hand.Clear(); p.Discard.Clear();
                 if (DeckFactory != null) p.Deck.AddRange(DeckFactory(p));
-                else p.Deck.AddRange(CardDatabase.StarterDeck());
+                else p.Deck.AddRange(CardDatabase.DeckFor(p.Hero));
                 Shuffle(p);
                 Draw(p, StartingHand, log: false);
             }

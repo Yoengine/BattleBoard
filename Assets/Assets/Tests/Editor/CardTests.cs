@@ -24,7 +24,7 @@ namespace ZarDuello.Tests
             // 1. oyuncu ilk gelirde 1 kart çeker.
             Assert.AreEqual(MatchController.StartingHand + 1, m.Players[0].Hand.Count);
             Assert.AreEqual(MatchController.StartingHand, m.Players[1].Hand.Count);
-            Assert.AreEqual(21, m.Players[1].Hand.Count + m.Players[1].Deck.Count);
+            Assert.AreEqual(CardDatabase.DeckFor(HeroDatabase.SinirBekcisi).Count, m.Players[1].Hand.Count + m.Players[1].Deck.Count);
         }
 
         [Test]
