@@ -7,7 +7,8 @@ namespace ZarDuello.Game
 {
     /// <summary>
     /// player_board.png (2048x1024) üzerine canlı değerleri yerleştiren oyuncu paneli:
-    /// kahraman, can, enerji, 6 yetenek, durum efektleri, deste/atılan sayıları.
+    /// kahraman, can, enerji, yetenekler (6 ya da daha fazla; varsa savunma yeteneği), durum efektleri,
+    /// deste/atılan sayıları.
     /// </summary>
     public sealed class PlayerPanelView
     {
@@ -18,8 +19,8 @@ namespace ZarDuello.Game
         public event Action<int> AbilityClicked;
 
         private readonly Text _name, _hp, _energy, _deck, _discard, _bonus;
-        private readonly Button[] _abilityButtons = new Button[6];
-        private readonly Image[] _abilityBacks = new Image[6];
+        private readonly Button[] _abilityButtons;
+        private readonly Image[] _abilityBacks;
         private readonly Text[] _statusCounts = new Text[3];
         private readonly Image[] _statusDim = new Image[3];
         private readonly Image _activeFrame;
@@ -59,15 +60,37 @@ namespace ZarDuello.Game
             _hpFlash.raycastTarget = false;
             _energy = NumberBox(Root, 190, 845, 230, 85, new Color(0.3f, 0.85f, 0.95f));
 
-            // Yetenekler (3x2).
-            for (int i = 0; i < 6; i++)
+            // Yetenekler: 6 kutuda 3x2, daha fazlası (ve savunma yeteneği) varsa 4x2.
+            var abilities = player.Hero.Abilities;
+            var defence = player.Hero.Defence;
+            int boxes = abilities.Count + (defence != null ? 1 : 0);
+            int cols = boxes > 6 ? 4 : 3;
+            float pitch = cols == 4 ? 300 : 400, boxW = cols == 4 ? 280 : 360;
+            _abilityButtons = new Button[abilities.Count];
+            _abilityBacks = new Image[abilities.Count];
+            for (int i = 0; i < boxes; i++)
             {
-                int col = i % 3, row = i / 3;
-                float x = 490 + col * 400, y = 50 + row * 330;
-                var ability = player.Hero.Abilities[i];
+                int col = i % cols, row = i / cols;
+                float x = 490 + col * pitch, y = 50 + row * 330;
+                if (i >= abilities.Count)
+                {
+                    // Savunma yeteneği: tıklanmaz, Defence'ta savunma zarlarını bu belirler.
+                    var dback = Ui.Image("Savunma", Root, new Color(0.78f, 0.86f, 0.95f));
+                    Place(dback.rectTransform, x, y, boxW, 290);
+                    dback.raycastTarget = false;
+                    var dt = Ui.Text("Ad", dback.transform, $"SAVUNMA\n{defence.Name}", 22, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    dt.rectTransform.PlaceTopLeft(4, 4, 192, 60);
+                    var dr = Ui.Text("Şart", dback.transform, defence.Requirement, 20, new Color(0.15f, 0.25f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                    dr.rectTransform.PlaceTopLeft(4, 64, 192, 26);
+                    var dfx = Ui.Text("Etki", dback.transform, defence.EffectText, 18, Ui.Ink);
+                    dfx.rectTransform.PlaceTopLeft(6, 92, 188, 64);
+                    ScaleChildren(dback.rectTransform, boxW * S, 290 * S, 200, 160);
+                    continue;
+                }
+                var ability = abilities[i];
                 int idx = i;
                 var back = Ui.Image($"Yetenek {i + 1}", Root, Ui.Parchment);
-                Place(back.rectTransform, x, y, 360, 290);
+                Place(back.rectTransform, x, y, boxW, 290);
                 var btn = back.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => AbilityClicked?.Invoke(idx));
@@ -80,7 +103,7 @@ namespace ZarDuello.Game
                 req.rectTransform.PlaceTopLeft(4, 48, 192, 30);
                 var fx = Ui.Text("Etki", back.transform, ability.EffectText, 18, Ui.Ink);
                 fx.rectTransform.PlaceTopLeft(6, 80, 188, 76);
-                ScaleChildren(back.rectTransform, 360 * S, 290 * S, 200, 160);
+                ScaleChildren(back.rectTransform, boxW * S, 290 * S, 200, 160);
             }
 
             // Durum efektleri: ilk üç daire Zehir, Sersemletme, Kalkan.
@@ -160,7 +183,7 @@ namespace ZarDuello.Game
             var available = isActive && battle && match.BattleStep == BattleStep.Ability && !match.InResponse ? match.AvailableAbilities() : null;
             bool showDice = isActive && battle && match.Dice.HasRolled;
             var result = showDice ? match.CurrentResult : default;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < _abilityButtons.Length; i++)
             {
                 bool selectable = available != null && available.Contains(i);
                 bool met = showDice && p.Hero.Abilities[i].IsMet(result);

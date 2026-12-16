@@ -124,7 +124,7 @@ namespace ZarDuello.Core
                     for (int i = 0; i < t.Dice.Length; i++)
                     {
                         set.SetValue(t.Dice[i], t.Faces[i]);
-                        Log($"{t.Dice[i] + 1}. zar → {DiceFaceInfo.Name(t.Faces[i])}");
+                        Log($"{t.Dice[i] + 1}. zar → {DiceFaceInfo.Name(t.Faces[i], TargetDiceOwner.Hero.Dice)}");
                     }
                     AfterDiceChangedByCard();
                     break;
@@ -133,14 +133,14 @@ namespace ZarDuello.Core
                 {
                     var face = (DiceFace)((int)set[t.Dice[0]] + t.Delta);
                     set.SetValue(t.Dice[0], face);
-                    Log($"{t.Dice[0] + 1}. zar {(t.Delta > 0 ? "+1" : "-1")} → {DiceFaceInfo.Name(face)}");
+                    Log($"{t.Dice[0] + 1}. zar {(t.Delta > 0 ? "+1" : "-1")} → {DiceFaceInfo.Name(face, TargetDiceOwner.Hero.Dice)}");
                     AfterDiceChangedByCard();
                     break;
                 }
 
                 case CardEffectKind.CopyDie:
                     set.SetValue(t.Dice[0], set[t.Source]);
-                    Log($"{t.Dice[0] + 1}. zar, {t.Source + 1}. zarla aynı oldu: {DiceFaceInfo.Name(set[t.Source])}");
+                    Log($"{t.Dice[0] + 1}. zar, {t.Source + 1}. zarla aynı oldu: {DiceFaceInfo.Name(set[t.Source], TargetDiceOwner.Hero.Dice)}");
                     AfterDiceChangedByCard();
                     break;
 
@@ -148,7 +148,7 @@ namespace ZarDuello.Core
                 {
                     var face = (DiceFace)Rng.Range(1, 7);
                     set.SetValue(t.Dice[0], face);
-                    Log($"{TargetDiceOwner.Name} {t.Dice[0] + 1}. zarı yeniden attı: {DiceFaceInfo.Name(face)}");
+                    Log($"{TargetDiceOwner.Name} {t.Dice[0] + 1}. zarı yeniden attı: {DiceFaceInfo.Name(face, TargetDiceOwner.Hero.Dice)}");
                     AfterDiceChangedByCard();
                     break;
                 }

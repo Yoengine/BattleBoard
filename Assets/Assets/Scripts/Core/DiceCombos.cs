@@ -34,6 +34,17 @@ namespace ZarDuello.Core
         }
 
         public int Count(DiceFace face) => _counts[(int)face];
+
+        /// <summary>Kahraman zarında bu sembolden kaç tane var (1-3 A, 4-5 B, 6 C).</summary>
+        public int Count(DiceSymbol s)
+        {
+            int n = 0;
+            for (int i = 1; i <= 6; i++) if (DiceSymbols.Of((DiceFace)i) == s) n += _counts[i];
+            return n;
+        }
+
+        /// <summary>En çok tekrar eden sembolün adedi.</summary>
+        public int MaxOfASymbol => Math.Max(Count(DiceSymbol.A), Math.Max(Count(DiceSymbol.B), Count(DiceSymbol.C)));
         public bool Has(ComboType combo) => (Combos & combo) == combo;
 
         /// <summary>En çok tekrar eden yüzün adedi.</summary>

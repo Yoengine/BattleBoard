@@ -120,7 +120,8 @@ namespace ZarDuello.Game
             "6. Main 2: Kart oyna ya da feda et, sonra turu bitir.\n" +
             "7. End: Tur sonu efektleri; sıra rakibe geçer.\n\n" +
             "Kombinasyonlar: Üçlü, Dörtlü, Beşli, Ful, Küçük Seri (ardışık 4), Büyük Seri (ardışık 5).\n" +
-            "Zar yüzleri: 1 Kılıç, 2 Kalkan, 3 Kalp, 4 Yıldız, 5 Şimşek, 6 Kurukafa.\n\n" +
+            "Zar yüzleri: 1 Kılıç, 2 Kalkan, 3 Kalp, 4 Yıldız, 5 Şimşek, 6 Kurukafa.\n" +
+            "Kendi zarı olan kahraman (ör. Kızıl Akıncı): 1-3 A, 4-5 B, 6 C sembolü; seriler sayıyla. Savunmasını kendi yeteneği belirler.\n\n" +
             "Durum efektleri:\n" +
             "• Zehir: Tur başında yığın kadar hasar (kalkanı deler), her tur 1 azalır.\n" +
             "• Sersemletme: Sonraki zar aşamasında 1 atış hakkın eksik olur.\n" +

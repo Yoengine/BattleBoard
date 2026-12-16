@@ -69,6 +69,7 @@ namespace ZarDuello.EditorTools
             assets.iconSkull = Tex("Icons/icon_skull.png");
             assets.playerBoard = Tex("Board/player_board.png");
             assets.diceAtlas = Tex("Dice/dice_face_atlas.png");
+            assets.diceAtlasKizilAkinci = Tex("Dice/dice_atlas_kizil_akinci.png");
 
             assets.diceThrow = Clips("dieThrow");
             assets.diceShuffle = Clips("dieShuffle").FirstOrDefault();

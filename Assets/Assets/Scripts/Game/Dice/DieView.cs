@@ -9,6 +9,7 @@ namespace ZarDuello.Game
     public sealed class DieView : MonoBehaviour
     {
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
         public int Index { get; private set; }
         public DiceFace Face { get; private set; } = DiceFace.Kilic;
@@ -100,6 +101,15 @@ namespace ZarDuello.Game
                 yield return null;
             }
             transform.SetPositionAndRotation(target, r1);
+        }
+
+        /// <summary>Zarın yüz atlasını değiştirir (kahramana özel zar).</summary>
+        public void SetAtlas(Texture atlas)
+        {
+            if (atlas == null) return;
+            _renderer.GetPropertyBlock(_mpb);
+            _mpb.SetTexture(BaseMap, atlas);
+            _renderer.SetPropertyBlock(_mpb);
         }
 
         public void SetHeld(bool held)

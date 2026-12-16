@@ -125,6 +125,10 @@ namespace ZarDuello.Core
             int missing = self.MaxHp - self.Hp;
             v += Math.Min(o.Heal, missing) * (self.Hp < self.MaxHp / 2 ? 1.2f : 0.6f);
             if (o.Unblockable) v += 2f;
+            if (o.NoDefenceRoll) v += 1.5f;
+            if (o.ExtraAttack) v += 5f;                          // yeni bir atak: kabaca bir yetenek değeri
+            if (o.ExtraAttackRollDice > 0) v += 5f * 0.5f;       // şansa bağlı yeni atak
+            if (o.RemoveOwnStatus) v += self.Status(StatusType.Zehir) * 1.2f + self.Status(StatusType.Sersemletme) * 2f > 0 ? 2f : 0f;
             return v;
         }
 
@@ -398,9 +402,9 @@ namespace ZarDuello.Core
             if (m.Phase == Phase.Defence && m.Pending != null)
             {
                 int dmg = m.Pending.Outcome.Damage;
-                int block = r.Count(DiceFace.Kalkan) * MatchController.BlockPerShieldFace
-                            + m.Opponent.PermanentBlockBonus + m.Pending.ExtraBlock;
-                float v = Math.Min(dmg, block) + r.Count(DiceFace.Kilic) * MatchController.ReflectPerSwordFace;
+                var d = MatchController.ScoreDefence(m.Opponent.Hero, faces);
+                int block = d.Block + m.Opponent.PermanentBlockBonus + m.Pending.ExtraBlock;
+                float v = Math.Min(dmg, block) + d.Reflect + d.Heal * 0.8f;
                 return self == m.Opponent ? v : -v;
             }
             return 0f;

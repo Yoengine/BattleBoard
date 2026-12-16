@@ -124,6 +124,7 @@ namespace ZarDuello.Game
             if (Busy) return false;
             var idx = Match.BeginRoll();
             if (idx.Length == 0) return false;
+            Tray.SetAtlas(HeroVisuals.DiceAtlas(_assets, Match.Active.Hero));
             Tray.Roll(idx, SideOf(Match.Active), (i, f) => Match.CompleteRoll(i, f));
             _dirty = true;
             return true;
@@ -147,6 +148,7 @@ namespace ZarDuello.Game
             var idx = Match.BeginDefenseRoll();
             if (idx.Length == 0) return false;
             Tray.SetActiveCount(MatchController.DefenseDiceCount);
+            Tray.SetAtlas(HeroVisuals.DiceAtlas(_assets, Match.Opponent.Hero));
             Tray.ClearHeld();
             Tray.Roll(idx, SideOf(Match.Opponent), (i, f) => Match.CompleteDefenseRoll(i, f));
             _dirty = true;
@@ -305,6 +307,9 @@ namespace ZarDuello.Game
             }
             _hand.Refresh(m, HandOwner);
             _hud.SetPhase(m.Phase);
+            // Zarlar, onları atan kahramanın zarı: Defence'ta pasifin, diğer zamanlarda aktifin.
+            if (m.Phase != Phase.GameOver)
+                Tray.SetAtlas(HeroVisuals.DiceAtlas(_assets, (m.Phase == Phase.Defence ? m.Opponent : m.Active).Hero));
 
             bool ai = IsAi(m.Controller) && m.Phase != Phase.GameOver;
             // Ör. "Tur 3 — Battle — Tepki: Oyuncu 2"
@@ -315,7 +320,9 @@ namespace ZarDuello.Game
             if (battleDice)
             {
                 var r = m.CurrentResult;
-                _hud.SetCombo($"Zarlar: {MatchController.FacesText(m.Dice.Values)}\nEn iyi: {r.BestComboName}");
+                // Kahramana özel zarda sayı kombinasyonu adı yanıltıcı olur: yalnızca zarlar yazılır.
+                string best = m.Active.Hero.Dice == null ? $"\nEn iyi: {r.BestComboName}" : "";
+                _hud.SetCombo($"Zarlar: {MatchController.FacesText(m.Dice.Values, m.Active.Hero.Dice)}{best}");
             }
             else if (m.Phase == Phase.Battle && m.Pending != null)
                 _hud.SetCombo($"Bekleyen yetenek: {m.Pending.Ability.Name}\n{OutcomeText(m.Pending.Outcome)}");
