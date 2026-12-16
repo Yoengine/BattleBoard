@@ -20,6 +20,13 @@ namespace ZarDuello.Game
             }
         }
 
+        /// <summary>Kahramanın zar atlası: kendi zarı varsa onun, yoksa ortak 6 yüzlü zar.</summary>
+        public static Texture DiceAtlas(GameAssets a, HeroDef hero)
+        {
+            if (hero?.Dice != null && hero.Id == "kizil_akinci" && a.diceAtlasKizilAkinci != null) return a.diceAtlasKizilAkinci;
+            return a.diceAtlas;
+        }
+
         /// <summary>Yer tutucu portrede görünen baş harfler (ör. "SB").</summary>
         public static string Initials(HeroDef hero)
         {

@@ -111,6 +111,15 @@ namespace ZarDuello.Game
 
         public void SetHeld(int index, bool held) => _dice[index].SetHeld(held);
 
+        private Texture _atlas;
+        /// <summary>Tüm zarların yüz atlası (zarı atan kahramana göre).</summary>
+        public void SetAtlas(Texture atlas)
+        {
+            if (atlas == null || atlas == _atlas) return;
+            _atlas = atlas;
+            foreach (var d in _dice) d.SetAtlas(atlas);
+        }
+
         public void ClearHeld()
         {
             foreach (var d in _dice) d.SetHeld(false);

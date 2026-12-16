@@ -31,6 +31,8 @@ namespace ZarDuello.Game
         public Texture2D iconSkull;
         public Texture2D playerBoard;
         public Texture2D diceAtlas;
+        [Tooltip("Kızıl Akıncı'nın kendi zarı: 1-3 Kılıç, 4-5 Kalp, 6 Şimşek")]
+        public Texture2D diceAtlasKizilAkinci;
 
         [Header("Sesler")]
         public AudioClip[] diceThrow;

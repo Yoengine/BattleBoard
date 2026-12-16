@@ -34,6 +34,7 @@ MonoBehaviour:
   iconSkull: {fileID: 2800000, guid: 393ba7ff893d8c7438091d770f4d0950, type: 3}
   playerBoard: {fileID: 2800000, guid: 02848d3e819c0174fa24c2a525c48507, type: 3}
   diceAtlas: {fileID: 2800000, guid: 1928dba5e93d6c44eb83cf1946860da2, type: 3}
+  diceAtlasKizilAkinci: {fileID: 2800000, guid: ddc4260ac66d47cea03c620aff38cc68, type: 3}
   diceThrow:
   - {fileID: 8300000, guid: edc48df3936c4f242bcb57c10ecd3043, type: 3}
   - {fileID: 8300000, guid: 5a3b36959781e2544a5c9d11cf9c0d95, type: 3}

@@ -25,6 +25,13 @@ namespace ZarDuello.Game
             }
         }
 
+        /// <summary>Yüz dokusunun "yukarı" yönü (atlasta v artan yön).</summary>
+        private static Vector3 LocalUp(DiceFace face)
+        {
+            Vector3 n = LocalNormal(face);
+            return Mathf.Abs(n.y) > 0.5f ? Vector3.forward : Vector3.up;
+        }
+
         public static Mesh Get()
         {
             if (_cached != null) return _cached;
@@ -65,11 +72,17 @@ namespace ZarDuello.Game
             return _cached;
         }
 
-        /// <summary>Verilen yüzü yukarı bakar hale getiren dönüş (rastgele dikey eksen açısıyla).</summary>
+        /// <summary>
+        /// Verilen yüzü yukarı bakar hale getiren dönüş. yaw = 0'da yüzdeki yazı ve sayı
+        /// masanın karşı tarafına doğru düz okunur (6 ile 9 karışmasın).
+        /// </summary>
         public static Quaternion RotationFor(DiceFace face, float yaw)
         {
             Quaternion toUp = Quaternion.FromToRotation(LocalNormal(face), Vector3.up);
-            return Quaternion.AngleAxis(yaw, Vector3.up) * toUp;
+            Vector3 texUp = toUp * LocalUp(face);
+            texUp.y = 0;
+            float align = Vector3.SignedAngle(texUp, Vector3.forward, Vector3.up);
+            return Quaternion.AngleAxis(yaw + align, Vector3.up) * toUp;
         }
 
         /// <summary>Dünyada yukarı en çok bakan yüz.</summary>
