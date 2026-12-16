@@ -6,7 +6,6 @@ namespace ZarDuello.Core
     public partial class MatchController
     {
         public const int StartingHand = 4;
-        public const int HandLimit = 7;
         public const int EnergyPerSacrifice = 1;
 
         public event Action<PlayerState, CardDef> CardPlayed;
@@ -28,9 +27,21 @@ namespace ZarDuello.Core
         /// <summary>İsteğe bağlı: oyuncuya özel deste kurmak için.</summary>
         public Func<PlayerState, System.Collections.Generic.IEnumerable<CardDef>> DeckFactory { get; set; }
 
+        /// <summary>Oyuncunun el limiti: kahramanın tanımladığı limit, yoksa varsayılan 5.</summary>
+        public static int HandLimitOf(PlayerState p) => p.Hero != null ? p.Hero.HandLimit : HeroDef.DefaultHandLimit;
+
+        /// <summary>Income: el, limite ulaşana kadar doldurulur. El zaten limitte ya da üstündeyse kart çekilmez.</summary>
         partial void OnIncomePartial(PlayerState player)
         {
-            Draw(player, 1);
+            int missing = HandLimitOf(player) - player.Hand.Count;
+            if (missing <= 0)
+            {
+                Log($"{player.Name} eli dolu ({player.Hand.Count}), kart çekmedi.");
+                return;
+            }
+            int before = player.Hand.Count;
+            Draw(player, missing, log: false);
+            Log($"{player.Name} {player.Hand.Count - before} kart çekti.");
         }
 
         partial void OnTurnEndPartial(PlayerState player)
@@ -61,13 +72,7 @@ namespace ZarDuello.Core
                 }
                 var card = p.Deck[p.Deck.Count - 1];
                 p.Deck.RemoveAt(p.Deck.Count - 1);
-                if (p.Hand.Count >= HandLimit)
-                {
-                    p.Discard.Add(card);
-                    if (log) Log($"{p.Name} elinde yer yok: {card.Name} atıldı.");
-                    continue;
-                }
-                p.Hand.Add(card);
+                p.Hand.Add(card); // tur sonunda el limiti yok: kartlarla yapılan çekimler limiti aşabilir
                 CardDrawn?.Invoke(p, card);
                 if (log) Log($"{p.Name} kart çekti.");
             }
