@@ -11,8 +11,8 @@ namespace ZarDuello.Tests
         private static MatchController NewMatch()
         {
             var m = new MatchController(
-                new PlayerState(0, "Oyuncu 1", HeroDatabase.SinirBekcisi),
-                new PlayerState(1, "Oyuncu 2", HeroDatabase.SinirBekcisi),
+                new PlayerState(0, "Oyuncu 1", TestHeroes.Classic),
+                new PlayerState(1, "Oyuncu 2", TestHeroes.Classic),
                 new SystemRandom(11));
             m.Start();
             return m;

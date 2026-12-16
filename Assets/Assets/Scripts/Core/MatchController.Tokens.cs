@@ -3,8 +3,8 @@ using System;
 namespace ZarDuello.Core
 {
     /// <summary>
-    /// Büyücünün mekanikleri: tokenler (Koruma, Ateş, Büyü Çemberi) ve
-    /// "kart feda edip zarı ±1" pasifi.
+    /// Kahramanlara özel mekanikler: Büyücünün tokenleri (Koruma, Ateş, Büyü Çemberi) ve
+    /// "kart feda edip zarı ±1" pasifi; Çöl Tüccarı'nın Kervan, Su, Kasırga ve kart atarak hasarı.
     /// </summary>
     public partial class MatchController
     {
@@ -18,6 +18,7 @@ namespace ZarDuello.Core
         private void ApplyAttackTokens(PendingAttack pending, AbilityOptions opt)
         {
             if (opt == null || pending.Outcome.Damage <= 0) return;
+            ApplyDiscardForDamage(pending, opt);
             int circles = Math.Min(opt.Circles, Active.Status(StatusType.BuyuCemberi));
             if (circles > 0)
             {
@@ -40,30 +41,32 @@ namespace ZarDuello.Core
 
         // ------------------------------------------------------------- yetenek ödülleri
 
-        /// <summary>Yetenek uygulanınca saldıranın kazandığı kart ve tokenler.</summary>
-        private void ApplyAbilityRewards(AbilityOutcome o)
+        /// <summary>
+        /// Yetenek uygulanınca saldıranın kazandığı kart ve tokenler, ödül zarları.
+        /// Ödül zarı hasar ya da Kasırga eklerse bekleyen saldırının sonucu güncellenir.
+        /// </summary>
+        private AbilityOutcome ApplyAbilityRewards(AbilityOutcome o)
         {
             if (o.Draw > 0) Draw(Active, o.Draw);
-            if (o.GainToken.HasValue && o.GainTokenAmount > 0) GainToken(Active, o.GainToken.Value, o.GainTokenAmount);
+            if (o.GainTokens != null) foreach (var (t, n) in o.GainTokens) GainToken(Active, t, n);
             if (o.TokenChoice != null && Pending.TokenPick.HasValue) GainToken(Active, Pending.TokenPick.Value, 1);
-            if (o.TokenRollDice > 0)
+            if (o.RewardRollDice > 0 && o.RewardTable != null)
             {
-                // Her zarın sembolü bir ödül: A Ateş, B Büyü Çemberi, C Koruma, D 2 kart.
-                var faces = new DiceFace[o.TokenRollDice];
+                var faces = new DiceFace[o.RewardRollDice];
                 for (int i = 0; i < faces.Length; i++) faces[i] = (DiceFace)Rng.Range(1, 7);
                 Log($"{Pending.Ability.Name}: {FacesText(faces, Active.Hero.Dice)}");
                 foreach (var f in faces)
                 {
                     var sym = Active.Hero.Dice != null ? Active.Hero.Dice.Of(f) : DiceSymbols.Of(f);
-                    switch (sym)
-                    {
-                        case DiceSymbol.A: GainToken(Active, StatusType.Ates, 1); break;
-                        case DiceSymbol.B: GainToken(Active, StatusType.BuyuCemberi, 1); break;
-                        case DiceSymbol.C: GainToken(Active, StatusType.Koruma, 1); break;
-                        default: Draw(Active, 2); break;
-                    }
+                    var rw = o.RewardTable[(int)sym];
+                    if (rw.Token.HasValue) GainToken(Active, rw.Token.Value, 1);
+                    if (rw.Draw > 0) Draw(Active, rw.Draw);
+                    if (rw.Damage > 0) { o.Damage += rw.Damage; Log($"Saldırıya +{rw.Damage} hasar."); }
+                    o.Kasirga += rw.Kasirga;
                 }
+                Pending.Outcome = o;
             }
+            return o;
         }
 
         private void GainToken(PlayerState p, StatusType t, int n)
@@ -136,6 +139,74 @@ namespace ZarDuello.Core
             p.Notify();
             AfterDiceChangedByCard();
             return true;
+        }
+
+        // ------------------------------------------------------------- Çöl Tüccarı
+
+        public const int WaterHeal = 2;
+        public const int KasirgaPerHandLimit = 3;
+
+        /// <summary>Kart atarak hasar (Pazarlık): seçilen kartlar atılır, her biri hasara eklenir.</summary>
+        private void ApplyDiscardForDamage(PendingAttack pending, AbilityOptions opt)
+        {
+            int per = pending.Outcome.DiscardDamagePerCard;
+            if (per <= 0 || opt.DiscardCards == null || opt.DiscardCards.Count == 0) return;
+            // Büyük sıradan küçüğe at: sıralar kaymasın.
+            var idx = new System.Collections.Generic.List<int>(opt.DiscardCards);
+            idx.Sort(); idx.Reverse();
+            int n = 0, last = -1;
+            foreach (int i in idx)
+            {
+                if (i == last || i < 0 || i >= Active.Hand.Count) continue;
+                last = i;
+                var c = Active.Hand[i];
+                Active.Hand.RemoveAt(i);
+                Active.Discard.Add(c);
+                n++;
+            }
+            if (n == 0) return;
+            pending.BonusDamage += n * per;
+            pending.Outcome.Damage += n * per;
+            Active.Notify();
+            Log($"{Active.Name} {n} kart attı: +{n * per} hasar.");
+        }
+
+        /// <summary>Pre: Su tokeni başına 2 can.</summary>
+        private void ApplyWater()
+        {
+            int su = Active.Status(StatusType.Su);
+            if (su <= 0) return;
+            int h = Active.Heal(su * WaterHeal);
+            Log($"{Active.Name} Su tokeninden {h} can kazandı.");
+            Healed?.Invoke(Active, h);
+        }
+
+        /// <summary>Tur sonunda eldeki fazla kart sayısı (el sınırını aşan).</summary>
+        public int HandOverflow(PlayerState p) => Math.Max(0, p.Hand.Count - HandLimitOf(p));
+
+        /// <summary>
+        /// End: el, el sınırına indirilir. discard verilirse o kartlar atılır (tam fazlalık kadar olmalı),
+        /// verilmezse elin sonundaki kartlar atılır.
+        /// </summary>
+        private void DiscardDownToLimit(PlayerState p, System.Collections.Generic.IList<int> discard)
+        {
+            int over = HandOverflow(p);
+            if (over <= 0) return;
+            var idx = new System.Collections.Generic.List<int>();
+            if (discard != null)
+                foreach (int i in discard) if (i >= 0 && i < p.Hand.Count && !idx.Contains(i)) idx.Add(i);
+            for (int i = p.Hand.Count - 1; idx.Count < over && i >= 0; i--) if (!idx.Contains(i)) idx.Add(i);
+            idx.Sort(); idx.Reverse();
+            var names = new System.Collections.Generic.List<string>();
+            foreach (int i in idx.GetRange(0, over))
+            {
+                var c = p.Hand[i];
+                p.Hand.RemoveAt(i);
+                p.Discard.Add(c);
+                names.Add(c.Name);
+            }
+            p.Notify();
+            Log($"{p.Name} el sınırını ({HandLimitOf(p)}) aştı, attı: {string.Join(", ", names)}.");
         }
     }
 }

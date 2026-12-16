@@ -8,8 +8,8 @@ namespace ZarDuello.Tests
         private static MatchController NewMatch()
         {
             var m = new MatchController(
-                new PlayerState(0, "Oyuncu 1", HeroDatabase.SinirBekcisi),
-                new PlayerState(1, "Oyuncu 2", HeroDatabase.SinirBekcisi),
+                new PlayerState(0, "Oyuncu 1", TestHeroes.Classic),
+                new PlayerState(1, "Oyuncu 2", TestHeroes.Classic),
                 new SystemRandom(42));
             m.Start();
             return m;
@@ -62,7 +62,7 @@ namespace ZarDuello.Tests
         [Test]
         public void ShieldStatus_AbsorbsDamage_PoisonIgnoresShield()
         {
-            var p = new PlayerState(0, "T", HeroDatabase.SinirBekcisi);
+            var p = new PlayerState(0, "T", TestHeroes.Classic);
             p.AddStatus(StatusType.Kalkan, 3);
             Assert.AreEqual(2, p.TakeDamage(5));
             Assert.AreEqual(0, p.Status(StatusType.Kalkan));

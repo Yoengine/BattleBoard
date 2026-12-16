@@ -58,7 +58,7 @@ namespace ZarDuello.Game
                 case AiBrain.ActionType.SkipAttack: ok = _director.DoSkipAttack(); break;
                 case AiBrain.ActionType.DefenseRoll: ok = _director.DoDefenseRoll(); break;
                 case AiBrain.ActionType.Pass: ok = _director.DoPass(); break;
-                case AiBrain.ActionType.EndTurn: ok = _director.DoEndTurn(); break;
+                case AiBrain.ActionType.EndTurn: ok = _director.DoEndTurn(AiBrain.ChooseEndDiscards(m, Player)); break;
                 default: ok = false; break;
             }
             // Tepki penceresinde bir eylem uygulanamazsa pas geçilir: bilgisayar soruyu cevapsız bırakmaz.

@@ -36,6 +36,7 @@ MonoBehaviour:
   diceAtlas: {fileID: 2800000, guid: 1928dba5e93d6c44eb83cf1946860da2, type: 3}
   diceAtlasKizilAkinci: {fileID: 2800000, guid: ddc4260ac66d47cea03c620aff38cc68, type: 3}
   diceAtlasBataklikCadisi: {fileID: 2800000, guid: 5b7e2a9c41d84f0e9a3c6d1f2e8b4a71, type: 3}
+  diceAtlasColTuccari: {fileID: 2800000, guid: 8c3f1d2e6a7b4c9d8e0f1a2b3c4d5e6f, type: 3}
   diceThrow:
   - {fileID: 8300000, guid: edc48df3936c4f242bcb57c10ecd3043, type: 3}
   - {fileID: 8300000, guid: 5a3b36959781e2544a5c9d11cf9c0d95, type: 3}

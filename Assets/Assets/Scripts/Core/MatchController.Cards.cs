@@ -30,8 +30,15 @@ namespace ZarDuello.Core
         /// <summary>İsteğe bağlı: oyuncuya özel deste kurmak için.</summary>
         public Func<PlayerState, System.Collections.Generic.IEnumerable<CardDef>> DeckFactory { get; set; }
 
-        /// <summary>Oyuncunun el limiti: kahramanın tanımladığı limit, yoksa varsayılan 5.</summary>
-        public static int HandLimitOf(PlayerState p) => p.Hero != null ? p.Hero.HandLimit : HeroDef.DefaultHandLimit;
+        /// <summary>
+        /// Oyuncunun el limiti: kahramanın limiti (varsayılan 5), her Kervan +1, her 3 Kasırga -1 (en az 1).
+        /// </summary>
+        public static int HandLimitOf(PlayerState p)
+        {
+            int baseLimit = p.Hero != null ? p.Hero.HandLimit : HeroDef.DefaultHandLimit;
+            int limit = baseLimit + p.Status(StatusType.Kervan) - p.Status(StatusType.Kasirga) / KasirgaPerHandLimit;
+            return Math.Max(1, limit);
+        }
 
         /// <summary>Income: el, limite ulaşana kadar doldurulur. El zaten limitte ya da üstündeyse kart çekilmez.</summary>
         partial void OnIncomePartial(PlayerState player)

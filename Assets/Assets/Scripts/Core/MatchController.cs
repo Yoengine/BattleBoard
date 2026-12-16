@@ -109,7 +109,8 @@ namespace ZarDuello.Core
         /// <summary>Bu turda başlatılan ek atak sayısı (ör. "tekrar atak fazı başlar" yetenekleri).</summary>
         public int ExtraAttacksThisTurn { get; private set; }
         public DiceSet Dice { get; } = new DiceSet();
-        public DiceSet DefenseDice { get; } = new DiceSet(DefenseDiceCount);
+        /// <summary>Savunma zarları; sayısı savunan kahramana göre değişir (varsayılan 3).</summary>
+        public DiceSet DefenseDice { get; private set; } = new DiceSet(DefenseDiceCount);
         public PendingAttack Pending { get; private set; }
         public PlayerState Winner { get; private set; }
         public IRandom Rng { get; }
@@ -171,6 +172,7 @@ namespace ZarDuello.Core
 
             SetPhase(Phase.Pre);
             ApplyPreEffects();
+            ApplyWater();
             if (CheckGameOver()) return;
 
             SetPhase(Phase.Income);
@@ -192,12 +194,16 @@ namespace ZarDuello.Core
             }
         }
 
-        /// <summary>Main 2'den çıkış: End efektleri uygulanır ve sıra rakibe geçer.</summary>
-        public bool EndTurn()
+        /// <summary>
+        /// Main 2'den çıkış: End efektleri uygulanır, el sınırını aşan kartlar atılır ve sıra rakibe geçer.
+        /// discard: atılacak kartların eldeki sıraları (verilmezse elin sonundakiler atılır).
+        /// </summary>
+        public bool EndTurn(System.Collections.Generic.IList<int> discard = null)
         {
             if (Phase != Phase.Main2) return false;
             SetPhase(Phase.End);
             OnTurnEnd(Active);
+            DiscardDownToLimit(Active, discard);
             if (CheckGameOver()) return true;
             ActiveIndex = 1 - ActiveIndex;
             StartTurn();
@@ -351,7 +357,7 @@ namespace ZarDuello.Core
                 Log($"{Active.Name} {outcome.Shield} Kalkan kazandı.");
             }
             if (outcome.RemoveOwnStatus) RemoveWorstStatus(Active);
-            ApplyAbilityRewards(outcome);
+            outcome = ApplyAbilityRewards(outcome);
             if (outcome.ExtraAttackRollDice > 0)
             {
                 // Ör. Savaş Borusu: zarlar atılır, şart sağlanırsa saldırıdan sonra yeni atak başlar.
@@ -388,6 +394,13 @@ namespace ZarDuello.Core
                 return;
             }
 
+            int count = Opponent.Hero?.Defence?.DiceCount ?? DefenseDiceCount;
+            if (DefenseDice.Count != count)
+            {
+                DefenseDice.Changed -= RaiseChanged;
+                DefenseDice = new DiceSet(count);
+                DefenseDice.Changed += RaiseChanged;
+            }
             DefenseDice.ResetTurn(1);
             DefenceStep = DefenceStep.Roll;
             SetPhase(Phase.Defence);
@@ -519,6 +532,7 @@ namespace ZarDuello.Core
 
             if (o.Poison > 0 && !Pending.BlockPoison) { target.AddStatus(StatusType.Zehir, o.Poison); Log($"{target.Name} {o.Poison} Zehir aldı."); }
             if (o.Stun > 0 && !Pending.BlockStun) { target.AddStatus(StatusType.Sersemletme, o.Stun); Log($"{target.Name} sersemledi."); }
+            if (o.Kasirga > 0) { target.AddStatus(StatusType.Kasirga, o.Kasirga); Log($"{target.Name} {o.Kasirga} Kasırga aldı."); }
 
             if (reflected > 0)
             {

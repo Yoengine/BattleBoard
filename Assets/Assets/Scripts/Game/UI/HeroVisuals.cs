@@ -15,6 +15,7 @@ namespace ZarDuello.Game
             switch (hero?.Id)
             {
                 case "kizil_akinci": return new Color(0.62f, 0.16f, 0.14f);
+                case "col_tuccari": return new Color(0.72f, 0.55f, 0.25f);
                 case "bataklik_cadisi": return new Color(0.22f, 0.45f, 0.24f);
                 default: return new Color(0.2f, 0.32f, 0.55f); // Sınır Bekçisi
             }
@@ -25,6 +26,7 @@ namespace ZarDuello.Game
         {
             if (hero?.Dice != null && hero.Id == "kizil_akinci" && a.diceAtlasKizilAkinci != null) return a.diceAtlasKizilAkinci;
             if (hero?.Dice != null && hero.Id == "bataklik_cadisi" && a.diceAtlasBataklikCadisi != null) return a.diceAtlasBataklikCadisi;
+            if (hero?.Dice != null && hero.Id == "col_tuccari" && a.diceAtlasColTuccari != null) return a.diceAtlasColTuccari;
             return a.diceAtlas;
         }
 

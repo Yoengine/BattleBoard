@@ -52,7 +52,7 @@ namespace ZarDuello.Tests
             // Kızıl Akıncı (kendi zarı): iki 6 (Şimşek) Şimşek yeteneklerinin anahtarı; tutulmalı.
             var m = new MatchController(
                 new PlayerState(0, "A", HeroDatabase.KizilAkinci),
-                new PlayerState(1, "B", HeroDatabase.SinirBekcisi),
+                new PlayerState(1, "B", TestHeroes.Classic),
                 new SystemRandom(3));
             m.Start();
             m.GoToBattle();

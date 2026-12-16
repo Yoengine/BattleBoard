@@ -119,7 +119,7 @@ namespace ZarDuello.Core
                 case ActionType.SkipAttack: return m.SkipAttack();
                 case ActionType.DefenseRoll: return m.DefenseRollWithRng();
                 case ActionType.Pass: return m.Pass(self);
-                case ActionType.EndTurn: return m.EndTurn();
+                case ActionType.EndTurn: return m.EndTurn(ChooseEndDiscards(m, self));
                 default: return false;
             }
         }
@@ -137,10 +137,26 @@ namespace ZarDuello.Core
             if (o.ExtraAttackRollDice > 0) v += 5f * 0.5f;       // şansa bağlı yeni atak
             if (o.RemoveOwnStatus) v += self.Status(StatusType.Zehir) * 1.2f + self.Status(StatusType.Sersemletme) * 2f > 0 ? 2f : 0f;
             v += o.Draw * 0.8f;
-            if (o.GainToken.HasValue) v += o.GainTokenAmount * 2f;   // token: kabaca 2 hasarlık değer
+            if (o.GainTokens != null) foreach (var (_, n) in o.GainTokens) v += n * 2f;   // token: kabaca 2 hasarlık değer
             if (o.TokenChoice != null) v += 2.5f;
-            v += o.TokenRollDice * 2f;
+            v += o.RewardRollDice * 2.5f;
+            v += o.Kasirga * 1.5f;
+            if (o.DiscardDamagePerCard > 0) v += 2f;
             return v;
+        }
+
+        /// <summary>Tur sonunda el sınırını aşan kartlardan en az işe yarayanlar atılır.</summary>
+        public static List<int> ChooseEndDiscards(MatchController m, PlayerState self)
+        {
+            int over = m.HandOverflow(self);
+            var list = new List<int>();
+            if (over <= 0) return list;
+            var foe = m.Players[1 - self.Index];
+            var order = new List<int>();
+            for (int i = 0; i < self.Hand.Count; i++) order.Add(i);
+            order.Sort((a, b) => CardValue(self, foe, self.Hand[a], Phase.Main1).CompareTo(CardValue(self, foe, self.Hand[b], Phase.Main1)));
+            list.AddRange(order.GetRange(0, over));
+            return list;
         }
 
         /// <summary>
@@ -157,6 +173,14 @@ namespace ZarDuello.Core
                 opt.Circles = self.Status(StatusType.BuyuCemberi);   // en fazla 1
                 int dmg = o.Damage + self.NextAttackBonus + self.PermanentDamageBonus + opt.Circles * MatchController.CircleBonus;
                 opt.Fire = !o.Unblockable && !o.NoDefenceRoll && self.Status(StatusType.Ates) > 0 && MatchController.FireApplies(dmg);
+            }
+            if (o.DiscardDamagePerCard > 0)
+            {
+                // Pazarlık: az işe yarayan kartları hasara çevir.
+                var foe = m.Players[1 - self.Index];
+                opt.DiscardCards = new List<int>();
+                for (int i = 0; i < self.Hand.Count; i++)
+                    if (CardValue(self, foe, self.Hand[i], m.Phase) < o.DiscardDamagePerCard) opt.DiscardCards.Add(i);
             }
             if (o.TokenChoice != null)
             {
@@ -523,14 +547,14 @@ namespace ZarDuello.Core
 
         // ---------------------------------------------------- durum hedefleri
 
-        private static readonly StatusType[] Statuses =
-            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
+        private static StatusType[] Statuses => MatchController.AllStatuses;
 
         /// <summary>Bir oyuncuda duran efektin "self" açısından değeri (iyi ise +).</summary>
         private static float StatusWorth(PlayerState self, PlayerState holder, StatusType s)
         {
             int n = holder.Status(s);
             float v = PlayerState.IsToken(s) ? 2.5f * n
+                : s == StatusType.Kasirga ? -1f * n
                 : s == StatusType.Kalkan ? 0.7f * n : s == StatusType.Zehir ? -1.2f * n : -2f * n;
             return holder == self ? v : -v;
         }
@@ -551,7 +575,7 @@ namespace ZarDuello.Core
                 {
                     // Aynı efekt diğer oyuncuda dursaydı "self" için değeri.
                     int k = holder.Status(s);
-                    float raw = s == StatusType.Kalkan ? 0.7f * k : s == StatusType.Zehir ? -1.2f * k : -2f * k;
+                    float raw = s == StatusType.Kasirga ? -1f * k : s == StatusType.Kalkan ? 0.7f * k : s == StatusType.Zehir ? -1.2f * k : -2f * k;
                     g += other == self ? raw : -raw;
                 }
                 if (g > best) { best = g; target = new CardTarget { Player = holder.Index, Status = s }; }
