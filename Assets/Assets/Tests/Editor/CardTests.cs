@@ -95,6 +95,86 @@ namespace ZarDuello.Tests
             Assert.AreEqual(4, m.Dice.RollsLeft);
         }
 
+        // ------------------------------------------------------- feda geri alma
+
+        [Test]
+        public void UndoSacrifice_RestoresHandAndEnergy()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            p.Hand.Clear();
+            p.Hand.Add(CardDatabase.AniDarbe);
+            p.Hand.Add(CardDatabase.SifaliIksir);
+            p.Hand.Add(CardDatabase.KalkanKaldir);
+            int discardBefore = p.Discard.Count;
+
+            Assert.IsFalse(m.CanUndoSacrifice(p));
+            Assert.IsTrue(m.SacrificeCard(p, 1));
+            Assert.IsTrue(m.CanUndoSacrifice(p));
+            Assert.IsTrue(m.UndoSacrifice(p));
+
+            CollectionAssert.AreEqual(new[] { CardDatabase.AniDarbe, CardDatabase.SifaliIksir, CardDatabase.KalkanKaldir }, p.Hand);
+            Assert.AreEqual(0, p.Energy);
+            Assert.AreEqual(discardBefore, p.Discard.Count);
+            Assert.IsFalse(m.CanUndoSacrifice(p));
+        }
+
+        [Test]
+        public void UndoSacrifice_IsLastInFirstOut()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            p.Hand.Clear();
+            p.Hand.Add(CardDatabase.AniDarbe);
+            p.Hand.Add(CardDatabase.SifaliIksir);
+            Assert.IsTrue(m.SacrificeCard(p, 0)); // Ani Darbe
+            Assert.IsTrue(m.SacrificeCard(p, 0)); // Şifalı İksir
+            Assert.AreEqual(2, m.UndoableSacrifices(p));
+
+            Assert.IsTrue(m.UndoSacrifice(p));
+            CollectionAssert.AreEqual(new[] { CardDatabase.SifaliIksir }, p.Hand);
+            Assert.IsTrue(m.UndoSacrifice(p));
+            CollectionAssert.AreEqual(new[] { CardDatabase.AniDarbe, CardDatabase.SifaliIksir }, p.Hand);
+            Assert.AreEqual(0, p.Energy);
+            Assert.IsFalse(m.UndoSacrifice(p));
+        }
+
+        [Test]
+        public void UndoSacrifice_NotAllowed_AfterEnergySpent()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            p.Hand.Clear();
+            p.Hand.Add(CardDatabase.KeskinKenar);
+            p.Hand.Add(CardDatabase.SifaliIksir);
+            Assert.IsTrue(m.SacrificeCard(p, 1));
+            Assert.IsTrue(m.PlayCard(p, 0)); // 1 enerji harcandı
+            Assert.IsFalse(m.CanUndoSacrifice(p));
+            Assert.IsFalse(m.UndoSacrifice(p));
+            Assert.AreEqual(0, p.Hand.Count);
+        }
+
+        [Test]
+        public void UndoSacrifice_NotAllowed_AfterPhaseChange()
+        {
+            var m = NewMatch();
+            var p = m.Players[0];
+            Assert.IsTrue(m.SacrificeCard(p, 0));
+            Assert.IsTrue(m.GoToRoll()); // aşama değişti
+            Assert.IsFalse(m.CanUndoSacrifice(p));
+            Assert.IsFalse(m.UndoSacrifice(p));
+            Assert.AreEqual(1, p.Energy);
+        }
+
+        [Test]
+        public void UndoSacrifice_OnlyByTheSamePlayer()
+        {
+            var m = NewMatch();
+            Assert.IsTrue(m.SacrificeCard(m.Players[0], 0));
+            Assert.IsFalse(m.UndoSacrifice(m.Players[1]));
+            Assert.IsTrue(m.CanUndoSacrifice(m.Players[0]));
+        }
+
         [Test]
         public void DeckReshufflesDiscard_WhenEmpty()
         {
