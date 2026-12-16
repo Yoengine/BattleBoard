@@ -23,15 +23,31 @@ namespace ZarDuello.Core
         public bool RemoveOwnStatus;
         /// <summary>Saldıran bu kadar kart çeker.</summary>
         public int Draw;
-        /// <summary>Saldıranın kazandığı token (GainTokenAmount kadar).</summary>
-        public StatusType? GainToken;
-        public int GainTokenAmount;
+        /// <summary>Saldıranın kazandığı tokenler (ör. 1 Kervan + 1 Su).</summary>
+        public (StatusType Token, int Amount)[] GainTokens;
         /// <summary>Saldıran bu tokenlerden birini seçip kazanır (seçim yetenek seçilirken yapılır).</summary>
         public StatusType[] TokenChoice;
-        /// <summary>Bu kadar zar atılır; her zarın sembolü bir ödül verir (büyücünün "cc" yeteneği).</summary>
-        public int TokenRollDice;
+        /// <summary>Rakibe verilen Kasırga.</summary>
+        public int Kasirga;
+        /// <summary>Yetenek seçilirken elden istenen sayıda kart atılır; her kart bu kadar hasar ekler.</summary>
+        public int DiscardDamagePerCard;
+        /// <summary>Yetenek uygulanınca bu kadar zar atılır; her zarın sembolü RewardTable'daki ödülü verir.</summary>
+        public int RewardRollDice;
+        /// <summary>Sembol (A, B, C, D) başına ödül.</summary>
+        public RollReward[] RewardTable;
 
-        public bool TargetsOpponent => Damage > 0 || Poison > 0 || Stun > 0;
+        public bool TargetsOpponent => Damage > 0 || Poison > 0 || Stun > 0 || Kasirga > 0;
+    }
+
+    /// <summary>Ödül zarında bir sembolün verdiği: kendine token, kart, bu saldırıya hasar ya da rakibe Kasırga.</summary>
+    public struct RollReward
+    {
+        public StatusType? Token;
+        public int Draw;
+        public int Damage;
+        public int Kasirga;
+
+        public static RollReward Gain(StatusType t) => new RollReward { Token = t };
     }
 
     /// <summary>Kahraman yeteneği: zar şartı ve etkisi.</summary>
@@ -72,11 +88,13 @@ namespace ZarDuello.Core
         public string Name { get; }
         public string Requirement { get; }
         public string EffectText { get; }
+        /// <summary>Defence'ta atılan zar sayısı.</summary>
+        public int DiceCount { get; }
         private readonly Func<DiceResult, DefenceOutcome> _effect;
 
-        public DefenceAbilityDef(string name, string requirement, string effectText, Func<DiceResult, DefenceOutcome> effect)
+        public DefenceAbilityDef(string name, string requirement, string effectText, Func<DiceResult, DefenceOutcome> effect, int diceCount = 3)
         {
-            Name = name; Requirement = requirement; EffectText = effectText; _effect = effect;
+            Name = name; Requirement = requirement; EffectText = effectText; _effect = effect; DiceCount = diceCount;
         }
 
         public DefenceOutcome Resolve(DiceResult r) => _effect(r);
@@ -106,6 +124,8 @@ namespace ZarDuello.Core
         public bool Fire;
         /// <summary>TokenChoice olan yetenekte seçilen token.</summary>
         public StatusType? TokenPick;
+        /// <summary>DiscardDamagePerCard olan yetenekte atılacak kartların eldeki sıraları.</summary>
+        public System.Collections.Generic.List<int> DiscardCards;
     }
 
     public sealed class HeroDef
@@ -152,38 +172,58 @@ namespace ZarDuello.Core
 
     /// <summary>
     /// Oyunun özgün kahramanları. Her kahramanın yetenekleri ve 2 özel kartı vardır.
-    /// Sınır Bekçisi dengeli/savunmacı, Kızıl Akıncı saldırgan, Büyücü token ve zar bükme odaklı.
+    /// Çöl Tüccarı kart ve el odaklı, Kızıl Akıncı saldırgan, Büyücü token ve zar bükme odaklı.
     /// </summary>
     public static class HeroDatabase
     {
-        /// <summary>Dengeli ve savunmacı kahraman: kalkan, şifa ve her şeyden biraz.</summary>
-        public static readonly HeroDef SinirBekcisi = new HeroDef("sinir_bekcisi", "Sınır Bekçisi", "Dengeli savaşçı",
-            "Dengeli ve dayanıklı. Kalkan kurar, can yeniler, fırsatını bekleyip sağlam vurur.", new[]
+        /// <summary>
+        /// Çöl Tüccarı, kendine özel zarıyla: 1-2 Hançer, 3 Altın, 4-5 Vaha, 6 Deve.
+        /// Kervan tokeniyle el sınırını büyütür, Su ile her tur can toplar, rakibe Kasırga verip elini küçültür.
+        /// Kullanıcının tasarımı (2026-12-17). Eski Sınır Bekçisi'nin yerini aldı (özel kartları onunki).
+        /// </summary>
+        public static readonly HeroDef ColTuccari = new HeroDef("col_tuccari", "Çöl Tüccarı", "Kervan sahibi",
+            "Kervanlarla elini büyütür, kartlarını hasara çevirir, rakibine kasırga gönderip elini küçültür.", new[]
         {
-            new AbilityDef("Kılıç Darbesi", "3+ Kılıç", "3 hasar; 4 Kılıç: 5, 5 Kılıç: 7",
-                r => r.Count(DiceFace.Kilic) >= 3,
-                r => new AbilityOutcome { Damage = 3 + 2 * (r.Count(DiceFace.Kilic) - 3) }),
+            new AbilityDef("Pazarlık", "3 Altın", "4 hasar; elinden istediğin kadar kart at, her kart +2 hasar",
+                r => r.Count(DiceSymbol.B) >= 3,
+                r => new AbilityOutcome { Damage = 4, DiscardDamagePerCard = 2 }),
 
-            new AbilityDef("Kalkan Duvarı", "3+ Kalkan", "3 Kalkan kazan (+1 her ek), 2 hasar",
-                r => r.Count(DiceFace.Kalkan) >= 3,
-                r => new AbilityOutcome { Shield = r.Count(DiceFace.Kalkan), Damage = 2 }),
+            new AbilityDef("Vaha Molası", "3 Vaha", "1 Kervan ve 1 Su tokeni kazan",
+                r => r.Count(DiceSymbol.C) >= 3,
+                r => new AbilityOutcome { GainTokens = new[] { (StatusType.Kervan, 1), (StatusType.Su, 1) } }),
 
-            new AbilityDef("Şifa Işığı", "3+ Kalp", "4 can kazan (+2 her ek Kalp)",
-                r => r.Count(DiceFace.Kalp) >= 3,
-                r => new AbilityOutcome { Heal = 4 + 2 * (r.Count(DiceFace.Kalp) - 3) }),
-
-            new AbilityDef("Zehirli Diken", "3+ Kurukafa", "2 hasar + 2 Zehir (+1 her ek)",
-                r => r.Count(DiceFace.Kurukafa) >= 3,
-                r => new AbilityOutcome { Damage = 2, Poison = 2 + (r.Count(DiceFace.Kurukafa) - 3) }),
-
-            new AbilityDef("Şimşek Zinciri", "Küçük Seri", "5 hasar + Sersemletme",
+            new AbilityDef("Kum Fırtınası", "Küçük Seri (4 sıralı sayı)", "6 hasar, rakibe 1 Kasırga",
                 r => r.Has(ComboType.KucukSeri),
-                r => new AbilityOutcome { Damage = 5, Stun = 1 }),
+                r => new AbilityOutcome { Damage = 6, Kasirga = 1 }),
 
-            new AbilityDef("Yıldız Fırtınası", "Büyük Seri", "9 hasar, savunulamaz",
+            new AbilityDef("Büyük Kasırga", "Büyük Seri (5 sıralı sayı)", "8 hasar, rakibe 2 Kasırga",
                 r => r.Has(ComboType.BuyukSeri),
-                r => new AbilityOutcome { Damage = 9, Unblockable = true }),
-        }, new[] { CardDatabase.BekciYemini, CardDatabase.SaglamDurus });
+                r => new AbilityOutcome { Damage = 8, Kasirga = 2 }),
+
+            new AbilityDef("Kervan Yolu", "4 Deve", "2 hasar, 2 Kervan tokeni kazan",
+                r => r.Count(DiceSymbol.D) >= 4,
+                r => new AbilityOutcome { Damage = 2, GainTokens = new[] { (StatusType.Kervan, 2) } }),
+
+            new AbilityDef("Büyük Kervan", "5 Deve", "8 hasar, 2 Kervan tokeni kazan",
+                r => r.Count(DiceSymbol.D) >= 5,
+                r => new AbilityOutcome { Damage = 8, GainTokens = new[] { (StatusType.Kervan, 2) } }),
+
+            new AbilityDef("Hançer Ustası", "3 Hançer + 1 Vaha", "5 hasar ve 1 zar at: Hançer → Su, Altın → rakibe Kasırga, Vaha → +5 hasar, Deve → Kervan",
+                r => r.Count(DiceSymbol.A) >= 3 && r.Count(DiceSymbol.C) >= 1,
+                r => new AbilityOutcome
+                {
+                    Damage = 5,
+                    RewardRollDice = 1,
+                    RewardTable = new[]
+                    {
+                        RollReward.Gain(StatusType.Su), new RollReward { Kasirga = 1 },
+                        new RollReward { Damage = 5 }, RollReward.Gain(StatusType.Kervan),
+                    },
+                }),
+        }, new[] { CardDatabase.BekciYemini, CardDatabase.SaglamDurus },
+            dice: new HeroDice("aabccd", "Hançer", "Altın", "Vaha", "Deve"),
+            defence: new DefenceAbilityDef("Kum Duvarı", "4 zar", "Her Altın için 3, her Deve için 5 engel",
+                r => new DefenceOutcome { Block = 3 * r.Count(DiceSymbol.B) + 5 * r.Count(DiceSymbol.D) }, diceCount: 4));
 
         /// <summary>
         /// Saldırgan kahraman, kendine özel zarıyla: 1-2-3 Kılıç, 4-5 Kalp, 6 Şimşek.
@@ -247,7 +287,7 @@ namespace ZarDuello.Core
         {
             new AbilityDef("Koruma Büyüsü", "3 Ateş + 1 Kitap", "1 kart çek, 1 Koruma tokeni kazan",
                 r => r.Count(DiceSymbol.A) >= 3 && r.Count(DiceSymbol.D) >= 1,
-                r => new AbilityOutcome { Draw = 1, GainToken = StatusType.Koruma, GainTokenAmount = 1 }),
+                r => new AbilityOutcome { Draw = 1, GainTokens = new[] { (StatusType.Koruma, 1) } }),
 
             new AbilityDef("Rün Çizimi", "3 Çember + 1 Kitap", "Ateş ya da Büyü Çemberi tokeni seç",
                 r => r.Count(DiceSymbol.B) >= 3 && r.Count(DiceSymbol.D) >= 1,
@@ -263,7 +303,15 @@ namespace ZarDuello.Core
 
             new AbilityDef("Kehanet", "2 Kalkan", "Her Kalkan için 1 zar at: Ateş → Ateş, Çember → Büyü Çemberi, Kalkan → Koruma tokeni, Kitap → 2 kart",
                 r => r.Count(DiceSymbol.C) >= 2,
-                r => new AbilityOutcome { TokenRollDice = r.Count(DiceSymbol.C) }),
+                r => new AbilityOutcome
+                {
+                    RewardRollDice = r.Count(DiceSymbol.C),
+                    RewardTable = new[]
+                    {
+                        RollReward.Gain(StatusType.Ates), RollReward.Gain(StatusType.BuyuCemberi),
+                        RollReward.Gain(StatusType.Koruma), new RollReward { Draw = 2 },
+                    },
+                }),
 
             new AbilityDef("Büyü Kitabı", "4 Kitap", "8 hasar, istediğin tokeni kazan (Ateş, Büyü Çemberi ya da Koruma)",
                 r => r.Count(DiceSymbol.D) >= 4,
@@ -280,7 +328,7 @@ namespace ZarDuello.Core
                 PassiveKind.NudgeDie));
 
         /// <summary>Seçim ekranındaki sırayla tüm kahramanlar.</summary>
-        public static readonly IReadOnlyList<HeroDef> All = new[] { SinirBekcisi, KizilAkinci, BataklikCadisi };
+        public static readonly IReadOnlyList<HeroDef> All = new[] { ColTuccari, KizilAkinci, BataklikCadisi };
 
         public static HeroDef ById(string id)
         {

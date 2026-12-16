@@ -25,8 +25,9 @@ namespace ZarDuello.Core
         /// <summary>TargetDice'ın sahibi: Battle'da aktif, Defence'ta pasif oyuncu.</summary>
         public PlayerState TargetDiceOwner => Phase == Phase.Defence ? Opponent : Active;
 
-        private static readonly StatusType[] AllStatuses =
-            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
+        public static readonly StatusType[] AllStatuses =
+            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi,
+              StatusType.Kervan, StatusType.Su, StatusType.Kasirga };
 
         /// <summary>
         /// Kart bu efekti hedefleyebilir mi? Tokenler yalnızca rakipten kaldırılabilir (aktarılamaz).
@@ -207,6 +208,9 @@ namespace ZarDuello.Core
                 case StatusType.Koruma: return "Koruma";
                 case StatusType.Ates: return "Ateş";
                 case StatusType.BuyuCemberi: return "Büyü Çemberi";
+                case StatusType.Kervan: return "Kervan";
+                case StatusType.Su: return "Su";
+                case StatusType.Kasirga: return "Kasırga";
                 default: return "Kalkan";
             }
         }

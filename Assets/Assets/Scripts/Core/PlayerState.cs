@@ -11,7 +11,11 @@ namespace ZarDuello.Core
         // Büyücünün tokenleri (oyuncu kendi isteğiyle harcar):
         Koruma,         // savunma kartı yerine: gelen saldırının yarısını engeller (yukarı yuvarlanır)
         Ates,           // saldırı 6'nın üstündeyse savunulamaz yapar
-        BuyuCemberi     // saldırıya +4 hasar
+        BuyuCemberi,    // saldırıya +4 hasar
+        // Çöl Tüccarı:
+        Kervan,         // token: el sınırı +1 (sınırsız birikir)
+        Su,             // token: her Pre'de 2 can
+        Kasirga         // olumsuz efekt: her 3 Kasırga el sınırını 1 düşürür
     }
 
     /// <summary>Bir oyuncunun can, enerji, durum efektleri ve kalıcı geliştirmeleri.</summary>
@@ -19,11 +23,17 @@ namespace ZarDuello.Core
     {
         public const int DefaultMaxHp = 30;
         public const int MaxStatusStack = 9;
-        /// <summary>Tokenlerden en fazla 1 tane tutulur; fazlası yok olur (kullanıcı kararı).</summary>
+        /// <summary>Tokenlerden en fazla 1 tane tutulur, fazlası yok olur; Su en fazla 3, Kervan sınırsız (kullanıcı kararı).</summary>
         public const int MaxTokenStack = 1;
+        public const int MaxKervanStack = 99;
+        public const int MaxSuStack = 3;
 
-        /// <summary>Büyücünün tokenleri mi (Koruma, Ateş, Büyü Çemberi)?</summary>
-        public static bool IsToken(StatusType t) => t == StatusType.Koruma || t == StatusType.Ates || t == StatusType.BuyuCemberi;
+        /// <summary>Kahramanın kendi tokenleri mi (Koruma, Ateş, Büyü Çemberi, Kervan, Su)?</summary>
+        public static bool IsToken(StatusType t) =>
+            t == StatusType.Koruma || t == StatusType.Ates || t == StatusType.BuyuCemberi || t == StatusType.Kervan || t == StatusType.Su;
+
+        public static int MaxStack(StatusType t) =>
+            t == StatusType.Kervan ? MaxKervanStack : t == StatusType.Su ? MaxSuStack : IsToken(t) ? MaxTokenStack : MaxStatusStack;
 
         public int Index { get; }
         public string Name { get; set; }
@@ -41,7 +51,7 @@ namespace ZarDuello.Core
         /// <summary>Bu tur zar aşamasına eklenecek atış hakkı.</summary>
         public int BonusRollsThisTurn { get; set; }
 
-        private readonly int[] _status = new int[6];
+        private readonly int[] _status = new int[9];
 
         public readonly List<CardDef> Deck = new List<CardDef>();
         public readonly List<CardDef> Hand = new List<CardDef>();
@@ -63,8 +73,7 @@ namespace ZarDuello.Core
         public void AddStatus(StatusType type, int amount)
         {
             int i = (int)type;
-            int max = IsToken(type) ? MaxTokenStack : MaxStatusStack;
-            _status[i] = Math.Max(0, Math.Min(max, _status[i] + amount));
+            _status[i] = Math.Max(0, Math.Min(MaxStack(type), _status[i] + amount));
             Notify();
         }
 
