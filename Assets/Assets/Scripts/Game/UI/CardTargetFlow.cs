@@ -127,7 +127,8 @@ namespace ZarDuello.Game
 
         // ------------------------------------------------------ durum efektleri
 
-        private static readonly StatusType[] Statuses = { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan };
+        private static readonly StatusType[] Statuses =
+            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
 
         private void AskStatus()
         {
@@ -145,7 +146,7 @@ namespace ZarDuello.Game
                 foreach (var s in Statuses)
                 {
                     int n = pl.Status(s);
-                    if (n <= 0) continue;
+                    if (n <= 0 || !MatchController.CanTargetStatus(_player, pl, s, _effect.Kind)) continue;
                     int who = pl.Index;
                     var st = s;
                     options.Add(($"{pl.Name}: {MatchController.StatusName(s)} ({n})",

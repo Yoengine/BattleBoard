@@ -73,7 +73,8 @@ namespace ZarDuello.Game
                 _panels[i].Root.Stretch();
                 _decks[i] = new CardPileView(table, _assets, BoardLayout.PileCenter(i, 0), "Deste", false, cam);
                 _discards[i] = new CardPileView(table, _assets, BoardLayout.PileCenter(i, 1), "Atılan", true, cam);
-                _panels[i].AbilityClicked += a => { if (IsHumanTurn(Match.Players[idx])) DoSelectAbility(a); };
+                _panels[i].AbilityClicked += a => { if (IsHumanTurn(Match.Players[idx])) OnAbilityClicked(a); };
+                _panels[i].PassiveClicked += () => OnPassiveClicked(Match.Players[idx]);
             }
 
             _hand = new HandView(canvas.transform, _assets);
@@ -139,7 +140,31 @@ namespace ZarDuello.Game
         }
 
         public bool DoGoToAttack() => !Busy && Match.GoToAttack();
-        public bool DoSelectAbility(int i) => !Busy && Match.SelectAbility(i);
+        public bool DoSelectAbility(int i, AbilityOptions options = null) => !Busy && Match.SelectAbility(i, options);
+        public bool DoUseProtection() => !Busy && Match.InResponse && Match.UseProtection(Match.Controller);
+
+        /// <summary>İnsan oyuncu yeteneğe tıkladı: büyücünün token seçimleri varsa önce sorulur.</summary>
+        private void OnAbilityClicked(int a)
+        {
+            if (!Match.AvailableAbilities().Contains(a)) return;
+            if (!MageFlow.NeedsOptions(Match, a)) { DoSelectAbility(a); return; }
+            MageFlow.AskAbilityOptions(this, _hud, a, opt => { _hud.HideChoice(); _dirty = true; DoSelectAbility(a, opt); });
+            _dirty = true;
+        }
+
+        /// <summary>Pasif kutusuna tıklandı: büyücünün zar bükmesi.</summary>
+        private void OnPassiveClicked(PlayerState p)
+        {
+            if (Busy || IsAi(p)) return;
+            if (!Match.CanNudgeDice(p, out var reason)) { _hud.Toast(reason, new Color(1f, 0.6f, 0.5f)); return; }
+            MageFlow.AskNudge(this, _hud, p, (card, die, delta) =>
+            {
+                _hud.HideChoice();
+                _dirty = true;
+                Match.NudgeDie(p, card, die, delta);
+            });
+            _dirty = true;
+        }
         public bool DoSkipAttack() => !Busy && Match.SkipAttack();
 
         public bool DoDefenseRoll()
@@ -232,6 +257,16 @@ namespace ZarDuello.Game
         {
             var p = Match.Controller;
             var playable = PlayableCards(p);
+            if (Match.CanUseProtection(p))
+            {
+                // Koruma tokeni savunma kartı yerine kullanılabilir.
+                var options = new System.Collections.Generic.List<(string, System.Action)>
+                    { ("Koruma tokeni kullan (yarı hasar)", () => { _hud.HideChoice(); _dirty = true; DoUseProtection(); }) };
+                if (playable.Count > 0) options.Add(("Kart oyna", () => { CancelChoice(); _hud.Toast("Oynayacağın kartın altındaki \"Oyna\" düğmesine bas.", Ui.Gold); }));
+                _hud.ShowChoice("Savunma", options, CancelChoice);
+                _dirty = true;
+                return;
+            }
             if (playable.Count == 1) DoPlayCard(p.Index, playable[0]);
             else _hud.Toast("Oynayacağın kartın altındaki \"Oyna\" düğmesine bas.", Ui.Gold);
         }
@@ -328,14 +363,15 @@ namespace ZarDuello.Game
                 _hud.SetCombo($"Bekleyen yetenek: {m.Pending.Ability.Name}\n{OutcomeText(m.Pending.Outcome)}");
             else if (m.Phase == Phase.Defence && m.Pending != null)
                 _hud.SetCombo($"Gelen saldırı: {m.Pending.Ability.Name} ({m.Pending.Outcome.Damage} hasar)\n" +
-                    (m.Pending.DefenceRolled ? $"Engel: {m.TotalBlock}, yansıtma: {m.Pending.Reflect}" : $"Kart engeli: +{m.Pending.ExtraBlock}"));
+                    (m.Pending.DefenceRolled ? $"Engel: {m.TotalBlock}, yansıtma: {m.Pending.Reflect}" : $"Engel: {m.TotalBlock}"));
             else _hud.SetCombo("");
 
             if (ai) { _hud.SetButtons("Bilgisayar düşünüyor…", false, null, false); return; }
             bool free = !Tray.Busy;
             if (m.InResponse)
             {
-                _hud.SetButtons("Pas", free, "Kart Oyna", free && PlayableCards(m.Controller).Count > 0);
+                bool protect = m.CanUseProtection(m.Controller);
+                _hud.SetButtons("Pas", free, protect ? "Kart / Koruma" : "Kart Oyna", free && (protect || PlayableCards(m.Controller).Count > 0));
                 return;
             }
             switch (m.Phase)
@@ -361,6 +397,7 @@ namespace ZarDuello.Game
             if (o.Stun > 0) parts.Add("Sersemletme");
             if (o.Heal > 0) parts.Add($"{o.Heal} can");
             if (o.Shield > 0) parts.Add($"{o.Shield} Kalkan");
+            if (o.Draw > 0) parts.Add($"{o.Draw} kart");
             if (o.Unblockable) parts.Add("savunulamaz");
             return string.Join(", ", parts);
         }

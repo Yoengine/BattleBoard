@@ -17,7 +17,7 @@ namespace ZarDuello.Core
             public static readonly CardAction None = new CardAction(CardActionKind.None, -1);
         }
 
-        public enum ActionType { None, PlayCard, Sacrifice, GoToBattle, Roll, SetHolds, GoToAttack, SelectAbility, SkipAttack, DefenseRoll, Pass, EndTurn }
+        public enum ActionType { None, PlayCard, Sacrifice, GoToBattle, Roll, SetHolds, GoToAttack, SelectAbility, SkipAttack, DefenseRoll, Pass, EndTurn, UseProtection }
 
         public readonly struct AiAction
         {
@@ -25,8 +25,10 @@ namespace ZarDuello.Core
             public readonly int Index;
             public readonly bool[] Holds;
             public readonly CardTarget Target;
-            public AiAction(ActionType type, int index = -1, bool[] holds = null, CardTarget target = null)
-            { Type = type; Index = index; Holds = holds; Target = target; }
+            /// <summary>Yetenek seçiminde harcanacak tokenler ve seçilen token ödülü.</summary>
+            public readonly AbilityOptions Options;
+            public AiAction(ActionType type, int index = -1, bool[] holds = null, CardTarget target = null, AbilityOptions options = null)
+            { Type = type; Index = index; Holds = holds; Target = target; Options = options; }
             public override string ToString() => $"{Type}({Index})";
         }
 
@@ -49,6 +51,9 @@ namespace ZarDuello.Core
             // Tepki penceresi: işe yarar ve parası yeten bir kart varsa oyna, yoksa pas.
             if (m.Window != null)
             {
+                // Koruma tokeni: gelen hasarın kayda değer bir kısmı hâlâ engellenmemişse kullan.
+                if (m.CanUseProtection(self) && m.Pending.Outcome.Damage - m.TotalBlock >= 3)
+                    return new AiAction(ActionType.UseProtection);
                 var c = ChooseCardAction(m, self);
                 if (c.Kind == CardActionKind.Play) return new AiAction(ActionType.PlayCard, c.HandIndex, null, c.Target);
                 if (c.Kind == CardActionKind.Sacrifice) return new AiAction(ActionType.Sacrifice, c.HandIndex);
@@ -85,7 +90,8 @@ namespace ZarDuello.Core
                 case Phase.Battle when m.BattleStep == BattleStep.Ability:
                 {
                     int best = BestAbility(m, out _);
-                    return best >= 0 ? new AiAction(ActionType.SelectAbility, best) : new AiAction(ActionType.SkipAttack);
+                    return best >= 0 ? new AiAction(ActionType.SelectAbility, best, null, null, ChooseAbilityOptions(m, best))
+                                     : new AiAction(ActionType.SkipAttack);
                 }
                 case Phase.Defence when m.DefenceStep == DefenceStep.Roll:
                     return new AiAction(ActionType.DefenseRoll);
@@ -108,7 +114,8 @@ namespace ZarDuello.Core
                     for (int i = 0; i < a.Holds.Length; i++) m.Dice.SetHeld(i, a.Holds[i]);
                     return true;
                 case ActionType.GoToAttack: return m.GoToAttack();
-                case ActionType.SelectAbility: return m.SelectAbility(a.Index);
+                case ActionType.SelectAbility: return m.SelectAbility(a.Index, a.Options);
+                case ActionType.UseProtection: return m.UseProtection(self);
                 case ActionType.SkipAttack: return m.SkipAttack();
                 case ActionType.DefenseRoll: return m.DefenseRollWithRng();
                 case ActionType.Pass: return m.Pass(self);
@@ -129,7 +136,35 @@ namespace ZarDuello.Core
             if (o.ExtraAttack) v += 5f;                          // yeni bir atak: kabaca bir yetenek değeri
             if (o.ExtraAttackRollDice > 0) v += 5f * 0.5f;       // şansa bağlı yeni atak
             if (o.RemoveOwnStatus) v += self.Status(StatusType.Zehir) * 1.2f + self.Status(StatusType.Sersemletme) * 2f > 0 ? 2f : 0f;
+            v += o.Draw * 0.8f;
+            if (o.GainToken.HasValue) v += o.GainTokenAmount * 2f;   // token: kabaca 2 hasarlık değer
+            if (o.TokenChoice != null) v += 2.5f;
+            v += o.TokenRollDice * 2f;
             return v;
+        }
+
+        /// <summary>
+        /// Yetenek seçerken tokenler: hasar veren saldırıya tüm Büyü Çemberleri eklenir,
+        /// hasar 6'yı geçiyorsa Ateş harcanır; seçimli ödülde en az sahip olunan token alınır.
+        /// </summary>
+        public static AbilityOptions ChooseAbilityOptions(MatchController m, int abilityIndex)
+        {
+            var self = m.Active;
+            var o = self.Hero.Abilities[abilityIndex].Resolve(m.CurrentResult);
+            var opt = new AbilityOptions();
+            if (o.Damage > 0)
+            {
+                opt.Circles = self.Status(StatusType.BuyuCemberi);   // en fazla 1
+                int dmg = o.Damage + self.NextAttackBonus + self.PermanentDamageBonus + opt.Circles * MatchController.CircleBonus;
+                opt.Fire = !o.Unblockable && !o.NoDefenceRoll && self.Status(StatusType.Ates) > 0 && MatchController.FireApplies(dmg);
+            }
+            if (o.TokenChoice != null)
+            {
+                StatusType best = o.TokenChoice[0];
+                foreach (var t in o.TokenChoice) if (self.Status(t) < self.Status(best)) best = t;
+                opt.TokenPick = best;
+            }
+            return opt;
         }
 
         /// <summary>En değerli kullanılabilir yetenek; yoksa -1.</summary>
@@ -238,7 +273,7 @@ namespace ZarDuello.Core
                 var holds = plan.Keep(faces);
                 for (int i = 0; i < faces.Length; i++)
                     if (!holds[i]) faces[i] = (DiceFace)rng.Next(1, 7);
-                value = BestValue(self, new DiceResult(faces));
+                value = BestValue(self, new DiceResult(faces, self.Hero.Dice));
                 if (value >= GoodEnoughValue) break;
             }
             return value;
@@ -385,7 +420,7 @@ namespace ZarDuello.Core
         /// </summary>
         private static float DiceUtility(MatchController m, PlayerState self, DiceFace[] faces)
         {
-            var r = new DiceResult(faces);
+            var r = new DiceResult(faces, m.Active.Hero.Dice);
             if (m.Phase == Phase.Battle)
             {
                 float v;
@@ -488,13 +523,15 @@ namespace ZarDuello.Core
 
         // ---------------------------------------------------- durum hedefleri
 
-        private static readonly StatusType[] Statuses = { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan };
+        private static readonly StatusType[] Statuses =
+            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
 
         /// <summary>Bir oyuncuda duran efektin "self" açısından değeri (iyi ise +).</summary>
         private static float StatusWorth(PlayerState self, PlayerState holder, StatusType s)
         {
             int n = holder.Status(s);
-            float v = s == StatusType.Kalkan ? 0.7f * n : s == StatusType.Zehir ? -1.2f * n : -2f * n;
+            float v = PlayerState.IsToken(s) ? 2.5f * n
+                : s == StatusType.Kalkan ? 0.7f * n : s == StatusType.Zehir ? -1.2f * n : -2f * n;
             return holder == self ? v : -v;
         }
 
@@ -505,7 +542,7 @@ namespace ZarDuello.Core
             foreach (var holder in m.Players)
             foreach (var s in Statuses)
             {
-                if (holder.Status(s) <= 0) continue;
+                if (holder.Status(s) <= 0 || !MatchController.CanTargetStatus(self, holder, s, e.Kind)) continue;
                 var other = m.Players[1 - holder.Index];
                 float now = StatusWorth(self, holder, s);
                 // Kaldırma: efekt yok olur. Aktarma: efekt diğer oyuncuya geçer.

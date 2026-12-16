@@ -12,30 +12,54 @@ namespace ZarDuello.Core
     }
 
     /// <summary>
-    /// Kahramana özel zarlarda her sayının sembolü: 1-2-3 → A, 4-5 → B, 6 → C.
-    /// Sembollerin adı ve görseli kahramana göre değişir (HeroDice).
+    /// Kahramana özel zarlarda her sayının sembolü. Hangi sayının hangi sembol olduğu
+    /// kahramana göre değişir (ör. Kızıl Akıncı "aaabbc": 1-3 A, 4-5 B, 6 C).
     /// </summary>
-    public enum DiceSymbol { A, B, C }
+    public enum DiceSymbol { A, B, C, D }
 
-    /// <summary>Kahramana özel zarın sembol adları (ör. A = Kılıç, B = Kalkan, C = Ateş).</summary>
+    /// <summary>Kahramana özel zar: sayıların sembol dizilimi ve sembol adları.</summary>
     public sealed class HeroDice
     {
-        public string[] Names { get; }
-        public HeroDice(string a, string b, string c) { Names = new[] { a, b, c }; }
+        /// <summary>Varsayılan dizilim: 1-2-3 A, 4-5 B, 6 C.</summary>
+        public const string DefaultLayout = "aaabbc";
 
+        public string[] Names { get; }
+        /// <summary>1..6 sayılarının sembolleri, ör. "aabbcd".</summary>
+        public string Layout { get; }
+
+        public HeroDice(string a, string b, string c) : this(DefaultLayout, a, b, c) { }
+
+        public HeroDice(string layout, params string[] names)
+        {
+            Layout = layout;
+            Names = names;
+        }
+
+        public DiceSymbol Of(DiceFace f) => DiceSymbols.Of(f, Layout);
         public string Name(DiceSymbol s) => Names[(int)s];
-        public string Name(DiceFace f) => Name(DiceSymbols.Of(f));
+        public string Name(DiceFace f) => Name(Of(f));
         /// <summary>Kısa gösterim: "3 (Kılıç)".</summary>
         public string Label(DiceFace f) => $"{(int)f} ({Name(f)})";
+        /// <summary>"1-3 Kılıç, 4-5 Kalp, 6 Şimşek" gibi açıklama.</summary>
+        public string Describe()
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            for (int s = 0; s < Names.Length; s++)
+            {
+                int lo = 0, hi = 0;
+                for (int v = 1; v <= 6; v++)
+                    if (Layout[v - 1] - 'a' == s) { if (lo == 0) lo = v; hi = v; }
+                if (lo == 0) continue;
+                parts.Add((lo == hi ? $"{lo}" : $"{lo}-{hi}") + " " + Names[s]);
+            }
+            return string.Join(", ", parts);
+        }
     }
 
     public static class DiceSymbols
     {
-        public static DiceSymbol Of(DiceFace f)
-        {
-            int v = (int)f;
-            return v <= 3 ? DiceSymbol.A : v <= 5 ? DiceSymbol.B : DiceSymbol.C;
-        }
+        public static DiceSymbol Of(DiceFace f, string layout = HeroDice.DefaultLayout) =>
+            (DiceSymbol)(layout[(int)f - 1] - 'a');
     }
 
     public static class DiceFaceInfo

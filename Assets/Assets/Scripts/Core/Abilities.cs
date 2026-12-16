@@ -21,6 +21,15 @@ namespace ZarDuello.Core
         public Func<DiceFace[], bool> ExtraAttackCheck;
         /// <summary>Saldıran üzerindeki bir olumsuz efekti (Zehir ya da Sersemletme) kaldırır.</summary>
         public bool RemoveOwnStatus;
+        /// <summary>Saldıran bu kadar kart çeker.</summary>
+        public int Draw;
+        /// <summary>Saldıranın kazandığı token (GainTokenAmount kadar).</summary>
+        public StatusType? GainToken;
+        public int GainTokenAmount;
+        /// <summary>Saldıran bu tokenlerden birini seçip kazanır (seçim yetenek seçilirken yapılır).</summary>
+        public StatusType[] TokenChoice;
+        /// <summary>Bu kadar zar atılır; her zarın sembolü bir ödül verir (büyücünün "cc" yeteneği).</summary>
+        public int TokenRollDice;
 
         public bool TargetsOpponent => Damage > 0 || Poison > 0 || Stun > 0;
     }
@@ -54,6 +63,7 @@ namespace ZarDuello.Core
         public int Block;
         public int Reflect;
         public int Heal;
+        public int Draw;
     }
 
     /// <summary>Kahramana özel savunma yeteneği: Defence'ta atılan zarlardan sonucu hesaplar.</summary>
@@ -70,6 +80,32 @@ namespace ZarDuello.Core
         }
 
         public DefenceOutcome Resolve(DiceResult r) => _effect(r);
+    }
+
+    /// <summary>Kahramanın pasif özelliği (bir yetenek kutusunu doldurur).</summary>
+    public enum PassiveKind
+    {
+        /// <summary>Kendi attığı bir zarı, 1 kart feda ederek 1 artırır ya da azaltır (1-6 arasında).</summary>
+        NudgeDie
+    }
+
+    public sealed class PassiveDef
+    {
+        public string Name { get; }
+        public string Text { get; }
+        public PassiveKind Kind { get; }
+        public PassiveDef(string name, string text, PassiveKind kind) { Name = name; Text = text; Kind = kind; }
+    }
+
+    /// <summary>Yetenek seçilirken verilen kararlar: harcanacak tokenler ve seçilen token ödülü.</summary>
+    public sealed class AbilityOptions
+    {
+        /// <summary>Harcanacak Büyü Çemberi sayısı (her biri +4 hasar).</summary>
+        public int Circles;
+        /// <summary>Ateş tokeni harcansın mı (saldırı 6 ve üstüyse rakip savunma zarı atamaz).</summary>
+        public bool Fire;
+        /// <summary>TokenChoice olan yetenekte seçilen token.</summary>
+        public StatusType? TokenPick;
     }
 
     public sealed class HeroDef
@@ -91,11 +127,15 @@ namespace ZarDuello.Core
         public HeroDice Dice { get; }
         /// <summary>Kahramana özel savunma; null ise Kalkan 2 engel, Kılıç 1 yansıtma.</summary>
         public DefenceAbilityDef Defence { get; }
+        /// <summary>Pasif özellik; yoksa null.</summary>
+        public PassiveDef Passive { get; }
 
         public HeroDef(string id, string name, string title, string description,
             IReadOnlyList<AbilityDef> abilities, IReadOnlyList<CardDef> signatureCards,
-            int handLimit = DefaultHandLimit, HeroDice dice = null, DefenceAbilityDef defence = null)
+            int handLimit = DefaultHandLimit, HeroDice dice = null, DefenceAbilityDef defence = null,
+            PassiveDef passive = null)
         {
+            Passive = passive;
             Dice = dice;
             Defence = defence;
             HandLimit = handLimit;
@@ -112,7 +152,7 @@ namespace ZarDuello.Core
 
     /// <summary>
     /// Oyunun özgün kahramanları. Her kahramanın yetenekleri ve 2 özel kartı vardır.
-    /// Sınır Bekçisi dengeli/savunmacı, Kızıl Akıncı saldırgan, Bataklık Cadısı zehir/durum odaklı.
+    /// Sınır Bekçisi dengeli/savunmacı, Kızıl Akıncı saldırgan, Büyücü token ve zar bükme odaklı.
     /// </summary>
     public static class HeroDatabase
     {
@@ -196,34 +236,48 @@ namespace ZarDuello.Core
             return false;
         }
 
-        /// <summary>Zehir ve durum efekti kahramanı: az doğrudan hasar, uzun vadede yıpratır.</summary>
-        public static readonly HeroDef BataklikCadisi = new HeroDef("bataklik_cadisi", "Bataklık Cadısı", "Zehir ustası",
-            "Rakibini zehirle ve sersemletmeyle yavaşça eritir. Kurukafa ve Yıldız onun gücüdür.", new[]
+        /// <summary>
+        /// Büyücü, kendine özel zarıyla: 1-2 Ateş, 3-4 Çember, 5 Kalkan, 6 Kitap.
+        /// Token toplar (Koruma, Ateş, Büyü Çemberi; her birinden en fazla 1) ve onları saldırı ve savunmada harcar.
+        /// (Kimliği eski Bataklık Cadısı'ndan kalma: "bataklik_cadisi".)
+        /// Pasifi: kart feda ederek kendi zarını ±1 değiştirir. Kullanıcının tasarımı (2026-12-16).
+        /// </summary>
+        public static readonly HeroDef BataklikCadisi = new HeroDef("bataklik_cadisi", "Büyücü", "Rün ustası",
+            "Token toplar, büyü çemberiyle saldırısını büyütür, ateşle savunma zarını engeller. Kart feda ederek zarlarını eğip büker.", new[]
         {
-            new AbilityDef("Zehirli Nefes", "3+ Kurukafa", "2 Zehir (+1 her ek)",
-                r => r.Count(DiceFace.Kurukafa) >= 3,
-                r => new AbilityOutcome { Poison = 2 + (r.Count(DiceFace.Kurukafa) - 3) }),
+            new AbilityDef("Koruma Büyüsü", "3 Ateş + 1 Kitap", "1 kart çek, 1 Koruma tokeni kazan",
+                r => r.Count(DiceSymbol.A) >= 3 && r.Count(DiceSymbol.D) >= 1,
+                r => new AbilityOutcome { Draw = 1, GainToken = StatusType.Koruma, GainTokenAmount = 1 }),
 
-            new AbilityDef("Lanet", "2 Kurukafa + 2 Yıldız", "1 Zehir + Sersemletme",
-                r => r.Count(DiceFace.Kurukafa) >= 2 && r.Count(DiceFace.Yildiz) >= 2,
-                r => new AbilityOutcome { Poison = 1, Stun = 1 }),
+            new AbilityDef("Rün Çizimi", "3 Çember + 1 Kitap", "Ateş ya da Büyü Çemberi tokeni seç",
+                r => r.Count(DiceSymbol.B) >= 3 && r.Count(DiceSymbol.D) >= 1,
+                r => new AbilityOutcome { TokenChoice = new[] { StatusType.Ates, StatusType.BuyuCemberi } }),
 
-            new AbilityDef("Yıldız Büyüsü", "3+ Yıldız", "2 hasar + Sersemletme (+2 hasar her ek)",
-                r => r.Count(DiceFace.Yildiz) >= 3,
-                r => new AbilityOutcome { Damage = 2 + 2 * (r.Count(DiceFace.Yildiz) - 3), Stun = 1 }),
-
-            new AbilityDef("Şifalı Otlar", "3+ Kalp", "3 can + 1 Kalkan (+1 can her ek)",
-                r => r.Count(DiceFace.Kalp) >= 3,
-                r => new AbilityOutcome { Heal = 3 + (r.Count(DiceFace.Kalp) - 3), Shield = 1 }),
-
-            new AbilityDef("Sis Perdesi", "Küçük Seri", "2 hasar + 2 Zehir + 1 Kalkan",
+            new AbilityDef("Alev Oku", "Küçük Seri (4 sıralı sayı)", "6 hasar, 1 can",
                 r => r.Has(ComboType.KucukSeri),
-                r => new AbilityOutcome { Damage = 2, Poison = 2, Shield = 1 }),
+                r => new AbilityOutcome { Damage = 6, Heal = 1 }),
 
-            new AbilityDef("Kara Veba", "Büyük Seri", "3 hasar + 4 Zehir, savunulamaz",
+            new AbilityDef("Alev Seli", "Büyük Seri (5 sıralı sayı)", "8 hasar, 3 can",
                 r => r.Has(ComboType.BuyukSeri),
-                r => new AbilityOutcome { Damage = 3, Poison = 4, Unblockable = true }),
-        }, new[] { CardDatabase.ZehirKazani, CardDatabase.KaraBuyu });
+                r => new AbilityOutcome { Damage = 8, Heal = 3 }),
+
+            new AbilityDef("Kehanet", "2 Kalkan", "Her Kalkan için 1 zar at: Ateş → Ateş, Çember → Büyü Çemberi, Kalkan → Koruma tokeni, Kitap → 2 kart",
+                r => r.Count(DiceSymbol.C) >= 2,
+                r => new AbilityOutcome { TokenRollDice = r.Count(DiceSymbol.C) }),
+
+            new AbilityDef("Büyü Kitabı", "4 Kitap", "8 hasar, istediğin tokeni kazan (Ateş, Büyü Çemberi ya da Koruma)",
+                r => r.Count(DiceSymbol.D) >= 4,
+                r => new AbilityOutcome { Damage = 8, TokenChoice = new[] { StatusType.Ates, StatusType.BuyuCemberi, StatusType.Koruma } }),
+
+            new AbilityDef("Yıkım Büyüsü", "5 Kitap", "10 hasar, savunulamaz, 10 can",
+                r => r.Count(DiceSymbol.D) >= 5,
+                r => new AbilityOutcome { Damage = 10, Unblockable = true, Heal = 10 }),
+        }, new[] { CardDatabase.ZehirKazani, CardDatabase.KaraBuyu },
+            dice: new HeroDice("aabbcd", "Ateş", "Çember", "Kalkan", "Kitap"),
+            defence: new DefenceAbilityDef("Büyü Kalkanı", "3 zar", "Her Kalkan için 5 can, her Kitap için 1 kart",
+                r => new DefenceOutcome { Heal = 5 * r.Count(DiceSymbol.C), Draw = r.Count(DiceSymbol.D) }),
+            passive: new PassiveDef("Zar Bükücü", "Pasif: 1 kart feda et, attığın bir zarı 1 artır ya da azalt (1-6 arası)",
+                PassiveKind.NudgeDie));
 
         /// <summary>Seçim ekranındaki sırayla tüm kahramanlar.</summary>
         public static readonly IReadOnlyList<HeroDef> All = new[] { SinirBekcisi, KizilAkinci, BataklikCadisi };

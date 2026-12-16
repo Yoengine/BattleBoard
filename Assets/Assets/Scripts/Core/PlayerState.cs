@@ -7,7 +7,11 @@ namespace ZarDuello.Core
     {
         Zehir,          // tur başında hasar verir, her tur 1 azalır (kalkanı deler)
         Sersemletme,    // bir sonraki zar aşamasında 1 atış hakkı eksik
-        Kalkan          // gelen hasarı emer
+        Kalkan,         // gelen hasarı emer
+        // Büyücünün tokenleri (oyuncu kendi isteğiyle harcar):
+        Koruma,         // savunma kartı yerine: gelen saldırının yarısını engeller (yukarı yuvarlanır)
+        Ates,           // saldırı 6'nın üstündeyse savunulamaz yapar
+        BuyuCemberi     // saldırıya +4 hasar
     }
 
     /// <summary>Bir oyuncunun can, enerji, durum efektleri ve kalıcı geliştirmeleri.</summary>
@@ -15,6 +19,11 @@ namespace ZarDuello.Core
     {
         public const int DefaultMaxHp = 30;
         public const int MaxStatusStack = 9;
+        /// <summary>Tokenlerden en fazla 1 tane tutulur; fazlası yok olur (kullanıcı kararı).</summary>
+        public const int MaxTokenStack = 1;
+
+        /// <summary>Büyücünün tokenleri mi (Koruma, Ateş, Büyü Çemberi)?</summary>
+        public static bool IsToken(StatusType t) => t == StatusType.Koruma || t == StatusType.Ates || t == StatusType.BuyuCemberi;
 
         public int Index { get; }
         public string Name { get; set; }
@@ -32,7 +41,7 @@ namespace ZarDuello.Core
         /// <summary>Bu tur zar aşamasına eklenecek atış hakkı.</summary>
         public int BonusRollsThisTurn { get; set; }
 
-        private readonly int[] _status = new int[3];
+        private readonly int[] _status = new int[6];
 
         public readonly List<CardDef> Deck = new List<CardDef>();
         public readonly List<CardDef> Hand = new List<CardDef>();
@@ -54,7 +63,8 @@ namespace ZarDuello.Core
         public void AddStatus(StatusType type, int amount)
         {
             int i = (int)type;
-            _status[i] = Math.Max(0, Math.Min(MaxStatusStack, _status[i] + amount));
+            int max = IsToken(type) ? MaxTokenStack : MaxStatusStack;
+            _status[i] = Math.Max(0, Math.Min(max, _status[i] + amount));
             Notify();
         }
 

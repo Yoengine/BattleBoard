@@ -24,6 +24,7 @@ namespace ZarDuello.Game
         public static Texture DiceAtlas(GameAssets a, HeroDef hero)
         {
             if (hero?.Dice != null && hero.Id == "kizil_akinci" && a.diceAtlasKizilAkinci != null) return a.diceAtlasKizilAkinci;
+            if (hero?.Dice != null && hero.Id == "bataklik_cadisi" && a.diceAtlasBataklikCadisi != null) return a.diceAtlasBataklikCadisi;
             return a.diceAtlas;
         }
 
