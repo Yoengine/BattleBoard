@@ -57,6 +57,7 @@ namespace ZarDuello.EditorTools
             assets.frameDefense = Tex("Cards/card_frame_defense.png");
             assets.frameUtility = Tex("Cards/card_frame_utility.png");
             assets.frameUpgrade = Tex("Cards/card_frame_upgrade.png");
+            assets.frameWhite = Tex("Cards/card_frame_white.png");
             assets.iconPoison = Tex("Icons/icon_drop.png");
             assets.iconStun = Tex("Icons/icon_spiral.png");
             assets.iconShield = Tex("Icons/icon_shield.png");

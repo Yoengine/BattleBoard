@@ -79,7 +79,7 @@ save(back, "Cards", "card_back.png")
 
 # ---------- Kart ön çerçeveleri (şeffaf görsel penceresi) ----------
 # Düzen (px): isim 40-130, görsel penceresi 60,150 - 690,600, tip şeridi 610-660, açıklama 675-990
-FRAMES = {"attack": (170, 50, 50), "defense": (50, 90, 170), "utility": (60, 140, 80), "upgrade": (150, 90, 170)}
+FRAMES = {"attack": (170, 50, 50), "defense": (50, 90, 170), "utility": (60, 140, 80), "upgrade": (150, 90, 170), "white": (222, 222, 230)}
 for name, col in FRAMES.items():
     f = Image.new("RGBA", (W, H), col + (255,)); d = ImageDraw.Draw(f)
     d.rounded_rectangle([0, 0, W - 1, H - 1], 40, outline=GOLD, width=14)
