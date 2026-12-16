@@ -25,7 +25,14 @@ namespace ZarDuello.Core
         /// <summary>TargetDice'ın sahibi: Battle'da aktif, Defence'ta pasif oyuncu.</summary>
         public PlayerState TargetDiceOwner => Phase == Phase.Defence ? Opponent : Active;
 
-        private static readonly StatusType[] AllStatuses = { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan };
+        private static readonly StatusType[] AllStatuses =
+            { StatusType.Zehir, StatusType.Sersemletme, StatusType.Kalkan, StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi };
+
+        /// <summary>
+        /// Kart bu efekti hedefleyebilir mi? Tokenler yalnızca rakipten kaldırılabilir (aktarılamaz).
+        /// </summary>
+        public static bool CanTargetStatus(PlayerState user, PlayerState holder, StatusType s, CardEffectKind kind) =>
+            !PlayerState.IsToken(s) || (holder != user && kind != CardEffectKind.TransferStatus);
 
         /// <summary>Kartın şu an seçilebilecek en az bir hedefi var mı?</summary>
         public bool HasAnyTarget(PlayerState p, CardDef card, out string reason)
@@ -48,7 +55,7 @@ namespace ZarDuello.Core
             // Durum efekti kartları: herhangi bir oyuncuda en az bir efekt olmalı.
             foreach (var pl in Players)
                 foreach (var st in AllStatuses)
-                    if (pl.Status(st) > 0) return true;
+                    if (pl.Status(st) > 0 && CanTargetStatus(p, pl, st, e.Kind)) return true;
             reason = "Kaldırılacak durum efekti yok.";
             return false;
         }
@@ -110,6 +117,7 @@ namespace ZarDuello.Core
                 case CardEffectKind.RemoveOrBlockStatus:
                     if (t.Player != 0 && t.Player != 1) { reason = "Bir oyuncu seçmelisin."; return false; }
                     if (Players[t.Player].Status(t.Status) <= 0) { reason = "Bu oyuncuda o efekt yok."; return false; }
+                    if (!CanTargetStatus(p, Players[t.Player], t.Status, e.Kind)) { reason = "Tokenler yalnızca rakipten kaldırılabilir."; return false; }
                     return true;
             }
             return true;
@@ -196,6 +204,9 @@ namespace ZarDuello.Core
             {
                 case StatusType.Zehir: return "Zehir";
                 case StatusType.Sersemletme: return "Sersemletme";
+                case StatusType.Koruma: return "Koruma";
+                case StatusType.Ates: return "Ateş";
+                case StatusType.BuyuCemberi: return "Büyü Çemberi";
                 default: return "Kalkan";
             }
         }

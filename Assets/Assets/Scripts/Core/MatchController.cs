@@ -73,6 +73,10 @@ namespace ZarDuello.Core
         public int DefenceHeal;     // kahramana özel savunmadan gelen can
         public bool BlockPoison;    // Koruyucu Muska: bu saldırının Zehiri verilmez
         public bool BlockStun;      // Koruyucu Muska: bu saldırının Sersemletmesi verilmez
+        public bool FireUsed;       // Ateş tokeni harcandı (hasar 6 ve üstüyse savunma zarı atılamaz)
+        public bool ProtectionUsed; // Koruma tokeni: hasarın yarısı engellenir
+        public int DefenceDraw;     // kahramana özel savunmadan gelen kart çekme
+        public StatusType? TokenPick; // seçimli token ödülünde seçilen token
 
         /// <summary>Bu saldırı rakibe şu efekti verecek mi (engellenmemişse)?</summary>
         public bool WillGive(StatusType s) =>
@@ -145,7 +149,7 @@ namespace ZarDuello.Core
             DefenseDice.Changed += RaiseChanged;
         }
 
-        public DiceResult CurrentResult => new DiceResult(Dice.Values);
+        public DiceResult CurrentResult => new DiceResult(Dice.Values, Active.Hero?.Dice);
 
         // ------------------------------------------------------- tur başı / sonu
 
@@ -277,9 +281,9 @@ namespace ZarDuello.Core
 
         /// <summary>
         /// Yetenek seçilir ama uygulanmaz: "bekleyen yetenek" olur ve tepki penceresi açılır
-        /// (söz pasif oyuncudan başlar).
+        /// (söz pasif oyuncudan başlar). options: harcanacak tokenler ve seçimli token ödülü.
         /// </summary>
-        public bool SelectAbility(int abilityIndex)
+        public bool SelectAbility(int abilityIndex, AbilityOptions options = null)
         {
             if (Phase != Phase.Battle || BattleStep != BattleStep.Ability) return false;
             if (!AvailableAbilities().Contains(abilityIndex)) return false;
@@ -294,7 +298,13 @@ namespace ZarDuello.Core
                 Active.NextAttackBonus = 0;
             }
             Pending = new PendingAttack { Ability = ability, Outcome = outcome, BonusDamage = bonus };
+            if (outcome.TokenChoice != null)
+            {
+                var pick = options?.TokenPick;
+                Pending.TokenPick = pick.HasValue && Array.IndexOf(outcome.TokenChoice, pick.Value) >= 0 ? pick : outcome.TokenChoice[0];
+            }
             Log($"{Active.Name} yeteneğini seçti: {ability.Name}.");
+            ApplyAttackTokens(Pending, options);
 
             BattleStep = BattleStep.Response;
             OpenWindow(ResponseKind.Battle);
@@ -341,6 +351,7 @@ namespace ZarDuello.Core
                 Log($"{Active.Name} {outcome.Shield} Kalkan kazandı.");
             }
             if (outcome.RemoveOwnStatus) RemoveWorstStatus(Active);
+            ApplyAbilityRewards(outcome);
             if (outcome.ExtraAttackRollDice > 0)
             {
                 // Ör. Savaş Borusu: zarlar atılır, şart sağlanırsa saldırıdan sonra yeni atak başlar.
@@ -399,7 +410,8 @@ namespace ZarDuello.Core
             Pending.DefenceRolled = true;
             ScoreDefenceDice();
             Log($"{Opponent.Name} savunma zarı: {FacesText(DefenseDice.Values, Opponent.Hero.Dice)} → {Pending.DiceBlock} engel, {Pending.Reflect} geri yansıtma"
-                + (Pending.DefenceHeal > 0 ? $", {Pending.DefenceHeal} can." : "."));
+                + (Pending.DefenceHeal > 0 ? $", {Pending.DefenceHeal} can" : "")
+                + (Pending.DefenceDraw > 0 ? $", {Pending.DefenceDraw} kart." : "."));
 
             DefenceStep = DefenceStep.Response;
             OpenWindow(ResponseKind.Defence);
@@ -422,6 +434,7 @@ namespace ZarDuello.Core
             Pending.DiceBlock = o.Block;
             Pending.Reflect = o.Reflect;
             Pending.DefenceHeal = o.Heal;
+            Pending.DefenceDraw = o.Draw;
         }
 
         /// <summary>
@@ -430,7 +443,7 @@ namespace ZarDuello.Core
         /// </summary>
         public static DefenceOutcome ScoreDefence(HeroDef hero, IReadOnlyList<DiceFace> faces)
         {
-            var r = new DiceResult(faces);
+            var r = new DiceResult(faces, hero?.Dice);
             if (hero?.Defence != null) return hero.Defence.Resolve(r);
             return new DefenceOutcome
             {
@@ -465,6 +478,7 @@ namespace ZarDuello.Core
                 {
                     var o = Pending.Ability.Resolve(r);
                     if (o.Damage > 0) o.Damage += Pending.BonusDamage;
+                    if (Pending.FireUsed && FireApplies(o.Damage)) o.NoDefenceRoll = true;
                     Pending.Outcome = o;
                 }
             }
@@ -478,7 +492,7 @@ namespace ZarDuello.Core
         public event Action DiceChangedByCard;
 
         /// <summary>Savunmanın toplam engeli: zar + kalıcı geliştirme + savunma kartları.</summary>
-        public int TotalBlock => Pending == null ? 0 : Pending.DiceBlock + Opponent.PermanentBlockBonus + Pending.ExtraBlock;
+        public int TotalBlock => Pending == null ? 0 : Pending.DiceBlock + Opponent.PermanentBlockBonus + Pending.ExtraBlock + ProtectionBlock;
 
         private void ResolvePending(int blocked, int reflected)
         {
@@ -492,6 +506,7 @@ namespace ZarDuello.Core
                 Log($"{target.Name} savunmada {h} can kazandı.");
                 Healed?.Invoke(target, h);
             }
+            if (Pending.DefenceDraw > 0) Draw(target, Pending.DefenceDraw);
 
             int damage = Math.Max(0, o.Damage - blocked);
             if (damage > 0)

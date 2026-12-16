@@ -249,7 +249,7 @@ namespace ZarDuello.Core
         public static readonly CardDef HucumEmri = new CardDef("hucum_emri", "Hücum Emri", 2, G,
             "Rakibe 2 hasar ver, sonraki saldırına +2 hasar.", E(CardEffectKind.DirectDamage, 2), E(CardEffectKind.NextAttackBonus, 2));
 
-        // Bataklık Cadısı
+        // Büyücü (eski Bataklık Cadısı)
         public static readonly CardDef ZehirKazani = new CardDef("zehir_kazani", "Zehir Kazanı", 2, G,
             "Rakibe 2 Zehir, 1 kart çek.", E(CardEffectKind.Poison, 2), E(CardEffectKind.Draw, 1));
         public static readonly CardDef KaraBuyu = new CardDef("kara_buyu", "Kara Büyü", 1, G,
