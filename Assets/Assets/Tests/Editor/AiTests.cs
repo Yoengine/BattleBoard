@@ -36,9 +36,10 @@ namespace ZarDuello.Tests
                 new SystemRandom(3));
             m.Start();
             m.GoToRoll();
-            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kurukafa, DiceFace.Kilic, DiceFace.Kalp, DiceFace.Yildiz });
+            // Üç Kılıç: dörtlü/beşli için Kılıçları tut, gerisini yeniden at.
+            m.CompleteRoll(new[] { 0, 1, 2, 3, 4 }, new[] { DiceFace.Kilic, DiceFace.Kurukafa, DiceFace.Kilic, DiceFace.Kalp, DiceFace.Kilic });
             var h = AiBrain.ChooseHolds(m);
-            CollectionAssert.AreEqual(new[] { true, false, true, false, false }, h);
+            CollectionAssert.AreEqual(new[] { true, false, true, false, true }, h);
         }
 
         [Test]
