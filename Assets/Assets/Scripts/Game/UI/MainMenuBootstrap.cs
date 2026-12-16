@@ -37,58 +37,42 @@ namespace ZarDuello.Game
         private void BuildUi()
         {
             var canvas = Ui.CreateCanvas("Menü").transform;
+            MenuStyle.Init(assets);
 
-            var title = Ui.Text("Başlık", canvas, "ZAR DÜELLOSU", 110, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var title = MenuStyle.Label(Ui.Text("Başlık", canvas, "ZAR DÜELLOSU", 120, Ui.Gold), MenuStyle.Gold);
             title.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(1400, 140));
             title.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
-            var sub = Ui.Text("Alt Başlık", canvas, "Zar at, kart oyna, rakibini alt et", 34, Color.white);
+            var sub = MenuStyle.Label(Ui.Text("Alt Başlık", canvas, "Zar at, kart oyna, rakibini alt et", 38, Color.white), MenuStyle.Cream);
             sub.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -200), new Vector2(1200, 50));
             sub.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
 
-            var panel = Ui.Image("Panel", canvas, Ui.Dark);
-            panel.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(620, 560));
-            panel.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            var panel = MenuStyle.Panel(Ui.Image("Panel", canvas, Ui.Dark), topOrnament: true, bottomOrnament: true);
+            panel.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(640, 580));
             var p = panel.transform;
 
-            _p1 = NameField(p, "1. Oyuncu adı", GameSession.Player1Name, 30);
-            _p2 = NameField(p, "2. Oyuncu adı", GameSession.Player2Name, 110);
+            _p1 = NameField(p, "1. Oyuncu adı", GameSession.Player1Name, 40);
+            _p2 = NameField(p, "2. Oyuncu adı", GameSession.Player2Name, 120);
 
-            var hotseat = Ui.Button("İki Kişi", p, "İki Kişi (Aynı Bilgisayar)", () => StartGame(GameMode.Hotseat), 30);
-            hotseat.GetComponent<RectTransform>().PlaceTopLeft(40, 200, 540, 70);
-            var cpu = Ui.Button("Bilgisayara Karşı", p, "Bilgisayara Karşı", () => StartGame(GameMode.VsComputer), 30);
-            cpu.GetComponent<RectTransform>().PlaceTopLeft(40, 285, 540, 70);
-            var rules = Ui.Button("Nasıl Oynanır", p, "Nasıl Oynanır?", ToggleRules, 26);
-            rules.GetComponent<RectTransform>().PlaceTopLeft(40, 370, 540, 60);
-            var quit = Ui.Button("Çıkış", p, "Çıkış", Quit, 26);
-            quit.GetComponent<RectTransform>().PlaceTopLeft(40, 445, 540, 60);
+            var hotseat = MenuStyle.Button(Ui.Button("İki Kişi", p, "İki Kişi (Aynı Bilgisayar)", () => StartGame(GameMode.Hotseat), 32));
+            hotseat.GetComponent<RectTransform>().PlaceTopLeft(50, 215, 540, 70);
+            var cpu = MenuStyle.Button(Ui.Button("Bilgisayara Karşı", p, "Bilgisayara Karşı", () => StartGame(GameMode.VsComputer), 32));
+            cpu.GetComponent<RectTransform>().PlaceTopLeft(50, 300, 540, 70);
+            var rules = MenuStyle.Button(Ui.Button("Nasıl Oynanır", p, "Nasıl Oynanır?", ToggleRules, 28));
+            rules.GetComponent<RectTransform>().PlaceTopLeft(50, 385, 540, 60);
+            var quit = MenuStyle.Button(Ui.Button("Çıkış", p, "Çıkış", Quit, 28));
+            quit.GetComponent<RectTransform>().PlaceTopLeft(50, 460, 540, 60);
 
             BuildRules(canvas);
             _heroSelect = new HeroSelectView(canvas, null);
-            ApplyMenuFont(canvas);
             ScreenControls.Create(canvas, assets);
-        }
-
-        /// <summary>
-        /// Ana ekranın başlık ve düğmelerinde piksel gotik yazı tipi (Jacquard 12, OFL).
-        /// Uzun metinler (kurallar, yetenek listeleri, ad kutuları) okunaklı kalsın diye eski yazı tipinde kalır.
-        /// </summary>
-        private void ApplyMenuFont(Transform canvas)
-        {
-            if (assets.menuFont == null) return;
-            foreach (var t in canvas.GetComponentsInChildren<Text>(true))
-            {
-                if (t.name == "Metin" || t.name == "Yetenekler" || t.GetComponentInParent<InputField>() != null) continue;
-                t.font = assets.menuFont;
-                t.fontStyle = FontStyle.Normal; // piksel yazı tipinde yapay kalınlık bulanıklaştırır
-            }
         }
 
         private static InputField NameField(Transform parent, string label, string value, float y)
         {
-            var l = Ui.Text("Etiket", parent, label, 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            l.rectTransform.PlaceTopLeft(40, y, 540, 28);
+            var l = MenuStyle.Label(Ui.Text("Etiket", parent, label, 24, Ui.Gold, TextAnchor.MiddleLeft), MenuStyle.Gold);
+            l.rectTransform.PlaceTopLeft(56, y, 530, 28);
             var bg = Ui.Image("Ad Alanı", parent, new Color(0.95f, 0.92f, 0.85f));
-            bg.rectTransform.PlaceTopLeft(40, y + 30, 540, 44);
+            bg.rectTransform.PlaceTopLeft(50, y + 30, 540, 46);
             var text = Ui.Text("Metin", bg.transform, "", 24, Ui.Ink, TextAnchor.MiddleLeft);
             text.resizeTextForBestFit = false;
             text.supportRichText = false;
@@ -100,24 +84,24 @@ namespace ZarDuello.Game
             field.textComponent = text;
             field.characterLimit = 16;
             field.text = value;
+            MenuStyle.Field(field);
             return field;
         }
 
         private void BuildRules(Transform canvas)
         {
-            var bg = Ui.Image("Kurallar", canvas, new Color(0.03f, 0.03f, 0.05f, 0.95f));
+            var bg = Ui.Image("Kurallar", canvas, MenuStyle.Backdrop);
             bg.rectTransform.Stretch();
             _rules = bg.gameObject;
-            var box = Ui.Image("Kutu", bg.transform, Ui.Dark);
+            var box = MenuStyle.Panel(Ui.Image("Kutu", bg.transform, Ui.Dark), topOrnament: true, bottomOrnament: false);
             box.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 900));
-            box.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
-            var t = Ui.Text("Başlık", box.transform, "NASIL OYNANIR", 48, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.rectTransform.PlaceTopLeft(20, 20, 1260, 60);
-            var body = Ui.Text("Metin", box.transform, RulesText, 26, Color.white, TextAnchor.UpperLeft);
+            var t = MenuStyle.Label(Ui.Text("Başlık", box.transform, "Nasıl Oynanır", 56, Ui.Gold), MenuStyle.Gold);
+            t.rectTransform.PlaceTopLeft(20, 30, 1260, 64);
+            var body = Ui.Text("Metin", box.transform, RulesText, 26, MenuStyle.Cream, TextAnchor.UpperLeft);
             body.resizeTextForBestFit = true;
             body.resizeTextMinSize = 16;
             body.rectTransform.PlaceTopLeft(50, 100, 1200, 690);
-            var close = Ui.Button("Kapat", box.transform, "Kapat", ToggleRules, 28);
+            var close = MenuStyle.Button(Ui.Button("Kapat", box.transform, "Kapat", ToggleRules, 30));
             close.GetComponent<RectTransform>().PlaceTopLeft(500, 810, 300, 64);
             _rules.SetActive(false);
         }

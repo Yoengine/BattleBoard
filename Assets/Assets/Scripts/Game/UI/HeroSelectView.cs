@@ -17,7 +17,7 @@ namespace ZarDuello.Game
         private readonly GameObject _root;
         private readonly Text _title;
         private readonly Text[] _pickedLabels;
-        private readonly Outline[] _cardOutlines;
+        private readonly Image[] _cardFrames;
 
         private GameMode _mode;
         private string[] _names;
@@ -28,16 +28,16 @@ namespace ZarDuello.Game
 
         public HeroSelectView(Transform canvas, Action onBack)
         {
-            var bg = Ui.Image("Kahraman Seçimi", canvas, new Color(0.03f, 0.03f, 0.05f, 0.97f));
+            var bg = Ui.Image("Kahraman Seçimi", canvas, MenuStyle.Backdrop);
             bg.rectTransform.Stretch();
             _root = bg.gameObject;
 
-            _title = Ui.Text("Başlık", bg.transform, "", 52, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _title = MenuStyle.Label(Ui.Text("Başlık", bg.transform, "", 60, Ui.Gold), MenuStyle.Gold);
             _title.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1600, 80));
 
             var heroes = HeroDatabase.All;
             _pickedLabels = new Text[heroes.Count];
-            _cardOutlines = new Outline[heroes.Count];
+            _cardFrames = new Image[heroes.Count];
             float totalW = heroes.Count * CardW + (heroes.Count - 1) * Gap;
             for (int i = 0; i < heroes.Count; i++)
             {
@@ -45,7 +45,7 @@ namespace ZarDuello.Game
                 BuildCard(bg.transform, heroes[i], i, new Vector2(x, 0));
             }
 
-            var back = Ui.Button("Geri", bg.transform, "Geri", () => { Hide(); onBack?.Invoke(); }, 28);
+            var back = MenuStyle.Button(Ui.Button("Geri", bg.transform, "Geri", () => { Hide(); onBack?.Invoke(); }, 30));
             back.GetComponent<RectTransform>().Anchor(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(260, 60));
 
             _root.SetActive(false);
@@ -53,29 +53,28 @@ namespace ZarDuello.Game
 
         private void BuildCard(Transform parent, HeroDef hero, int index, Vector2 pos)
         {
-            var card = Ui.Image($"Kart {hero.Name}", parent, Ui.Dark);
+            var card = MenuStyle.Panel(Ui.Image($"Kart {hero.Name}", parent, Ui.Dark), topOrnament: true);
             card.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(CardW, CardH));
-            var outline = card.gameObject.AddComponent<Outline>();
-            outline.effectColor = Ui.Gold;
-            outline.effectDistance = new Vector2(2, -2);
-            _cardOutlines[index] = outline;
+            _cardFrames[index] = card;
             var t = card.transform;
 
             var portrait = HeroVisuals.Portrait(t, hero, 80);
-            portrait.PlaceTopLeft(20, 20, 150, 150);
+            portrait.PlaceTopLeft(30, 34, 150, 150);
 
-            var name = Ui.Text("Ad", t, hero.Name, 40, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            name.rectTransform.PlaceTopLeft(190, 24, 330, 56);
+            var name = MenuStyle.Label(Ui.Text("Ad", t, hero.Name, 46, Ui.Gold, TextAnchor.MiddleLeft), MenuStyle.Gold);
+            name.rectTransform.PlaceTopLeft(198, 36, CardW - 228, 56);
             var title = Ui.Text("Unvan", t, hero.Title, 26, new Color(0.75f, 0.72f, 0.85f), TextAnchor.MiddleLeft);
-            title.rectTransform.PlaceTopLeft(190, 80, 330, 40);
+            MenuStyle.Label(title, new Color(0.78f, 0.76f, 0.9f));
+            title.rectTransform.PlaceTopLeft(198, 92, CardW - 228, 40);
             _pickedLabels[index] = Ui.Text("Seçildi", t, "", 24, new Color(0.5f, 1f, 0.5f), TextAnchor.MiddleLeft, FontStyle.Bold);
-            _pickedLabels[index].rectTransform.PlaceTopLeft(190, 124, 330, 40);
+            MenuStyle.Label(_pickedLabels[index], new Color(0.5f, 1f, 0.5f));
+            _pickedLabels[index].rectTransform.PlaceTopLeft(198, 136, CardW - 228, 40);
 
-            var desc = Ui.Text("Açıklama", t, hero.Description, 24, Color.white, TextAnchor.UpperLeft);
-            desc.rectTransform.PlaceTopLeft(24, 185, CardW - 48, 84);
+            var desc = Ui.Text("Açıklama", t, hero.Description, 24, MenuStyle.Cream, TextAnchor.UpperLeft);
+            desc.rectTransform.PlaceTopLeft(32, 196, CardW - 64, 76);
 
-            var header = Ui.Text("Yetenekler Başlık", t, "YETENEKLER", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            header.rectTransform.PlaceTopLeft(24, 272, 300, 30);
+            var header = MenuStyle.Label(Ui.Text("Yetenekler Başlık", t, "Yetenekler", 28, Ui.Gold, TextAnchor.MiddleLeft), MenuStyle.Gold);
+            header.rectTransform.PlaceTopLeft(32, 272, 300, 32);
             // Her yetenek tek satır: ad (şart): etki.
             string abilities = "";
             foreach (var a in hero.Abilities)
@@ -88,10 +87,10 @@ namespace ZarDuello.Game
                 abilities += $"<color=#c0c0c0>Zar: {hero.Dice.Describe()}</color>\n";
             var list = Ui.Text("Yetenekler", t, abilities.TrimEnd(), 22, new Color(0.9f, 0.9f, 0.9f), TextAnchor.UpperLeft);
             list.supportRichText = true;
-            list.rectTransform.PlaceTopLeft(24, 304, CardW - 48, CardH - 304 - 100);
+            list.rectTransform.PlaceTopLeft(32, 306, CardW - 64, CardH - 306 - 104);
 
-            var pick = Ui.Button("Seç", t, "Seç", () => Pick(hero, index), 30);
-            pick.GetComponent<RectTransform>().PlaceTopLeft(CardW / 2 - 140, CardH - 84, 280, 64);
+            var pick = MenuStyle.Button(Ui.Button("Seç", t, "Seç", () => Pick(hero, index), 32));
+            pick.GetComponent<RectTransform>().PlaceTopLeft(CardW / 2 - 140, CardH - 92, 280, 64);
         }
 
         /// <summary>Seçimi başlatır. Bitince onDone(1. oyuncunun kahramanı, 2. oyuncunun kahramanı) çağrılır.</summary>
@@ -102,7 +101,7 @@ namespace ZarDuello.Game
             _onDone = onDone;
             _firstPick = null;
             foreach (var l in _pickedLabels) l.text = "";
-            foreach (var o in _cardOutlines) o.effectColor = Ui.Gold;
+            foreach (var f in _cardFrames) f.color = Color.white;
             _title.text = $"{player1}, kahramanını seç";
             _root.SetActive(true);
         }
@@ -123,7 +122,7 @@ namespace ZarDuello.Game
                 }
                 // Hotseat: sıra 2. oyuncuda. Aynı kahramanı seçmek de serbest.
                 _pickedLabels[index].text = $"Seçen: {_names[0]}";
-                _cardOutlines[index].effectColor = new Color(0.5f, 1f, 0.5f);
+                _cardFrames[index].color = MenuStyle.PickedTint;
                 _title.text = $"{_names[1]}, kahramanını seç";
                 return;
             }
