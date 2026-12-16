@@ -43,6 +43,7 @@ namespace ZarDuello.Game
             Match.AbilityUsed += (p, a) => _hud.Toast($"{p.Name}: {a.Name}!", Ui.Gold);
             Match.CardPlayed += (p, c) => Play(_assets.cardPlace);
             Match.CardSacrificed += (p, c) => Play(_assets.chips);
+            Match.SacrificeUndone += (p, c) => Play(_assets.cardSlide);
             Match.CardDrawn += (p, c) => Play(_assets.cardSlide);
             Match.GameEnded += OnGameEnded;
             Tray.DieClicked += OnDieClicked;
@@ -68,6 +69,7 @@ namespace ZarDuello.Game
             _hand = new HandView(canvas.transform, _assets);
             _hand.PlayClicked += i => { if (IsHumanControl()) DoPlayCard(HandOwner.Index, i); };
             _hand.SacrificeClicked += i => { if (IsHumanControl()) DoSacrifice(HandOwner.Index, i); };
+            _hand.UndoClicked += () => { if (IsHumanControl()) DoUndoSacrifice(HandOwner.Index); };
 
             _hud = new HudView(canvas.transform);
             _hud.Primary.onClick.AddListener(OnPrimary);
@@ -154,6 +156,7 @@ namespace ZarDuello.Game
         }
 
         public bool DoSacrifice(int playerIndex, int handIndex) => !Busy && Match.SacrificeCard(Match.Players[playerIndex], handIndex);
+        public bool DoUndoSacrifice(int playerIndex) => !Busy && Match.UndoSacrifice(Match.Players[playerIndex]);
 
         // ----------------------------------------------------------- girdiler
 
