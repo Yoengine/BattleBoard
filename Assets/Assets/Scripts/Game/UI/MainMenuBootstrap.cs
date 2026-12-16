@@ -64,6 +64,23 @@ namespace ZarDuello.Game
 
             BuildRules(canvas);
             _heroSelect = new HeroSelectView(canvas, null);
+            ApplyMenuFont(canvas);
+            ScreenControls.Create(canvas, assets);
+        }
+
+        /// <summary>
+        /// Ana ekranın başlık ve düğmelerinde piksel gotik yazı tipi (Jacquard 12, OFL).
+        /// Uzun metinler (kurallar, yetenek listeleri, ad kutuları) okunaklı kalsın diye eski yazı tipinde kalır.
+        /// </summary>
+        private void ApplyMenuFont(Transform canvas)
+        {
+            if (assets.menuFont == null) return;
+            foreach (var t in canvas.GetComponentsInChildren<Text>(true))
+            {
+                if (t.name == "Metin" || t.name == "Yetenekler" || t.GetComponentInParent<InputField>() != null) continue;
+                t.font = assets.menuFont;
+                t.fontStyle = FontStyle.Normal; // piksel yazı tipinde yapay kalınlık bulanıklaştırır
+            }
         }
 
         private static InputField NameField(Transform parent, string label, string value, float y)
@@ -108,17 +125,17 @@ namespace ZarDuello.Game
         private const string RulesText =
             "Amaç: Rakibinin canını (30) sıfıra indir.\n\n" +
             "Tur akışı (sırası gelen AKTİF, diğeri PASİF oyuncu):\n" +
-            "1. Pre: Tur başı efektleri (ör. zehir) uygulanır.\n" +
-            "2. Income: Elin 5 karta (kahramanın el limitine) tamamlanır.\n" +
-            "3. Main 1: Kart oyna ya da enerji için kart FEDA et (+1 enerji; Değerli Ganimet +2).\n" +
-            "4. Battle: 5 zar, 3 atış; zar tutmak için tıkla. Sonra bir yetenek seç.\n" +
+            "• Ön Faz: Tur başı efektleri (ör. zehir) uygulanır.\n" +
+            "• Açılış Fazı: Elin 5 karta (kahramanın el limitine) tamamlanır.\n" +
+            "• 1. Ana Faz: Kart oyna ya da enerji için kart FEDA et (+1 enerji; Değerli Ganimet +2).\n" +
+            "• Saldırı Fazı: 5 zar, 3 atış; zar tutmak için tıkla. Sonra bir yetenek seç.\n" +
             "   Tepki: Pasif oyuncu kart oynayabilir; oynarsa aktife sorulur, soru pasife döner.\n" +
             "   Pasif pas geçince yetenek uygulanır.\n" +
-            "5. Defence: Pasif 3 savunma zarı atar (Kalkan 2 engel, Kılıç 1 yansıtma).\n" +
+            "• Savunma Fazı: Pasif 3 savunma zarı atar (Kalkan 2 engel, Kılıç 1 yansıtma).\n" +
             "   Tepki: Önce aktife sorulur; pasif söz aldıktan sonra aktif pas geçince pencere kapanır.\n" +
             "   Sonra pasife son kez \"Savunma kartı oynayacak mısın?\" diye sorulur, ardından savunma uygulanır.\n" +
-            "6. Main 2: Kart oyna ya da feda et, sonra turu bitir.\n" +
-            "7. End: Tur sonu efektleri; sıra rakibe geçer.\n\n" +
+            "• 2. Ana Faz: Kart oyna ya da feda et, sonra turu bitir.\n" +
+            "• Son Faz: Tur sonu efektleri; sıra rakibe geçer.\n\n" +
             "Kombinasyonlar: Üçlü, Dörtlü, Beşli, Ful, Küçük Seri (ardışık 4), Büyük Seri (ardışık 5).\n" +
             "Zar yüzleri: 1 Kılıç, 2 Kalkan, 3 Kalp, 4 Yıldız, 5 Şimşek, 6 Kurukafa.\n" +
             "Kendi zarı olan kahraman (ör. Kızıl Akıncı): 1-3 A, 4-5 B, 6 C sembolü; seriler sayıyla. Savunmasını kendi yeteneği belirler.\n\n" +
@@ -126,11 +143,11 @@ namespace ZarDuello.Game
             "• Zehir: Tur başında yığın kadar hasar (kalkanı deler), her tur 1 azalır.\n" +
             "• Sersemletme: Sonraki zar aşamasında 1 atış hakkın eksik olur.\n" +
             "• Kalkan: Gelen hasarı yığın kadar emer.\n\n" +
-            "Kart renkleri: Yeşil = aktif oyuncu, Main 1 ve Main 2. Mavi = aktif oyuncu, Battle ve Defence.\n" +
-            "Kırmızı = Battle ve Defence'ta aktif ya da pasif (tepki olarak) oyuncu.\n" +
+            "Kart renkleri: Yeşil = aktif oyuncu, 1. Ana Faz ve 2. Ana Faz. Mavi = aktif oyuncu, Saldırı Fazı ve Savunma Fazı.\n" +
+            "Kırmızı = Saldırı Fazı ve Savunma Fazında aktif ya da pasif (tepki olarak) oyuncu.\n" +
             "Beyaz = kartta ne yazıyorsa (ör. Değerli Ganimet oynanmaz, yalnızca feda edilir).\n" +
             "Enerji kalıcı değil: kart oynayınca artan enerji, aşama değişince kullanılmayan enerji yok olur.\n" +
-            "Zar kartları Battle'da saldırı, Defence'ta savunma zarlarını değiştirir; şartı bozulan yetenek boşa gider.";
+            "Zar kartları Saldırı Fazında saldırı, Savunma Fazında savunma zarlarını değiştirir; şartı bozulan yetenek boşa gider.";
 
         private void ToggleRules() => _rules.SetActive(!_rules.activeSelf);
 

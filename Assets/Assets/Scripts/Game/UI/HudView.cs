@@ -46,7 +46,14 @@ namespace ZarDuello.Game
 
             // Sağ sütun
             var side = Ui.Image("Sağ Panel", canvas, Ui.Dark);
-            side.rectTransform.Anchor(new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -16), new Vector2(380, 700));
+            // Üstten sabit, alttan elin (ve "Fedayı Geri Al" düğmesinin) hemen üstünde biter:
+            // ekran oranı ne olursa olsun kartların üstüne binmez.
+            var srt = side.rectTransform;
+            srt.anchorMin = new Vector2(1, 0);
+            srt.anchorMax = new Vector2(1, 1);
+            srt.pivot = new Vector2(1, 1);
+            srt.offsetMin = new Vector2(-16 - 380, HandView.TopY + 24);
+            srt.offsetMax = new Vector2(-16, -16);
             side.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
 
             MenuButton = Ui.Button("Menü", side.transform, "Menü", null, 18);
@@ -58,7 +65,7 @@ namespace ZarDuello.Game
             for (int i = 0; i < _phaseOrder.Length; i++)
             {
                 // 7 aşama: satırlar sıkışık tutulur, kombinasyon metni altta kalsın.
-                var t = Ui.Text($"Aşama {i}", side.transform, $"{i + 1}. {PhaseInfo.Name(_phaseOrder[i])}", 20, Color.gray, TextAnchor.MiddleLeft);
+                var t = Ui.Text($"Aşama {i}", side.transform, PhaseInfo.Name(_phaseOrder[i]), 20, Color.gray, TextAnchor.MiddleLeft);
                 t.rectTransform.PlaceTopLeft(26, 42 + i * 26, 340, 26);
                 _phaseLabels[i] = t;
             }
@@ -75,7 +82,12 @@ namespace ZarDuello.Game
             logTitle.rectTransform.PlaceTopLeft(18, 426, 340, 26);
             // Günlük alttan büyür; taşan eski satırlar maskelenir.
             var logMask = Ui.Rect("Günlük Maske", side.transform);
-            logMask.PlaceTopLeft(18, 454, 344, 236);
+            // Günlük, panelin kalan yüksekliğini doldurur.
+            logMask.anchorMin = Vector2.zero;
+            logMask.anchorMax = Vector2.one;
+            logMask.pivot = new Vector2(0.5f, 0.5f);
+            logMask.offsetMin = new Vector2(18, 10);
+            logMask.offsetMax = new Vector2(-18, -454);
             logMask.gameObject.AddComponent<RectMask2D>();
             _log = Ui.Text("Günlük", logMask, "", 17, new Color(0.85f, 0.85f, 0.85f), TextAnchor.LowerLeft);
             _log.resizeTextForBestFit = false;
@@ -157,7 +169,7 @@ namespace ZarDuello.Game
                 bool cur = _phaseOrder[i] == p;
                 _phaseLabels[i].color = cur ? Ui.Gold : new Color(0.55f, 0.55f, 0.6f);
                 _phaseLabels[i].fontStyle = cur ? FontStyle.Bold : FontStyle.Normal;
-                _phaseLabels[i].text = (cur ? "» " : "   ") + $"{i + 1}. {PhaseInfo.Name(_phaseOrder[i])}";
+                _phaseLabels[i].text = (cur ? "» " : "   ") + PhaseInfo.Name(_phaseOrder[i]);
             }
         }
 

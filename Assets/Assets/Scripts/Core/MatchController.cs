@@ -42,13 +42,13 @@ namespace ZarDuello.Core
         {
             switch (p)
             {
-                case Phase.Pre: return "Pre";
-                case Phase.Income: return "Income";
-                case Phase.Main1: return "Main 1";
-                case Phase.Battle: return "Battle";
-                case Phase.Defence: return "Defence";
-                case Phase.Main2: return "Main 2";
-                case Phase.End: return "End";
+                case Phase.Pre: return "Ön Faz";
+                case Phase.Income: return "Açılış Fazı";
+                case Phase.Main1: return "1. Ana Faz";
+                case Phase.Battle: return "Saldırı Fazı";
+                case Phase.Defence: return "Savunma Fazı";
+                case Phase.Main2: return "2. Ana Faz";
+                case Phase.End: return "Son Faz";
                 case Phase.GameOver: return "Oyun Bitti";
                 default: return "-";
             }
@@ -610,7 +610,7 @@ namespace ZarDuello.Core
                 Log("Tepki penceresi kapandı.");
                 DefenceStep = DefenceStep.LastCall;
                 Window = new ResponseWindow(ResponseKind.LastDefence, ActiveIndex);
-                Log($"Defence sonu: {Opponent.Name}, savunma kartı oynayacak mısın?");
+                Log($"Savunma sonu: {Opponent.Name}, savunma kartı oynayacak mısın?");
                 RaisePhaseStepChanged();
             }
             else
