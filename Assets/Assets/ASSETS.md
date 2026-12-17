@@ -5,15 +5,15 @@ Oyunun tüm dosyaları `Assets/Assets/` altında. `~` ile biten klasörleri Unit
 ## Klasörler
 | Klasör | İçerik |
 |---|---|
-| `Art/Dice/` | `dice_face_atlas.png`: 6 sembollü zar yüzü dokusu (3x2 ızgara, yüz başına 512px) |
+| `Art/Dice/` | Kahraman zar atlasları (`dice_atlas_*.png`) ve testlerde kullanılan eski 6 sembollü `dice_face_atlas.png` |
 | `Art/Dice/Source~/` | `dice.blend`, `gold_dice.blend` (3D zar modelleri) ve önizlemeleri. **Blender gerekiyor** (aşağıya bakın) |
-| `Art/Cards/` | Kart arkası, 4 çerçeve (saldırı, savunma, yardımcı, geliştirme) ve düzen kılavuzu |
-| `Art/Board/` | Oyuncu paneli (2048x1024), masa keçesi (döşenebilir), ahşap kenar |
-| `Art/Icons/` | Zar sembolleri ve durum efekti ikonları (256px, şeffaf) |
-| `Art/Kenney/` | Kenney Boardgame Pack: kart, zar yüzü, fiş, piyon PNG'leri |
+| `Art/Cards/` | Kart arkası ve 4 renk çerçevesi (beyaz, yeşil, kırmızı, mavi; `Tools~/gen_card_frames.py`) |
+| `Art/Board/` | Oyuncu panosu (1720x1024), kahraman pano görselleri, kahraman masa zeminleri, masa keçesi, ahşap kenar |
+| `Art/Icons/` | Durum efekti ve token ikonları (`Tools~/gen_token_icons.py`), ekran düğmesi ikonları (256px, şeffaf) |
+| `Art/UI/` | Menü ve oyun içi panel/düğme çerçeveleri (`Tools~/gen_menu_frames.py`) |
+| `Art/Fonts/` | Zar Gotik yazı tipi (Germania One'dan türetildi, OFL) |
 | `Audio/SFX/` | Kenney sesleri: zar atma, kart koyma/kaydırma, fiş |
-| `Audio/Music/` | (boş) |
-| `Materials/ Prefabs/ Scenes/ Scripts/ Data/` | (boş, kod aşaması için hazır) |
+| `Materials/ Scenes/ Scripts/ Tests/ Data/` | Malzemeler, sahneler, kod, testler, GameAssets |
 | `Tools~/gen_placeholders.py` | Yer tutucu görselleri yeniden üretir: `python gen_placeholders.py <Assets/Assets yolu>` |
 
 ## Kart düzeni (750x1050 px, poker oranı)
@@ -42,8 +42,9 @@ Blender olmadan da çalışılabilir: Unity küpü + `dice_face_atlas.png`.
 | Asset | Kaynak | Lisans |
 |---|---|---|
 | Zar modelleri (`dice.blend`, `gold_dice.blend`) | OpenGameArt: "Dice" ve "Simple Dice" | CC0 |
-| Kenney Boardgame Pack (görseller + sesler) | kenney.nl | CC0 (`Art/Kenney/LICENSE_Kenney.txt`) |
+| Kenney Boardgame Pack (sesler) | kenney.nl | CC0 (`Audio/SFX/LICENSE_Kenney.txt`) |
 | Kart arkası, çerçeveler, panel, ikonlar, masa dokusu | Bu proje için üretildi (`Tools~/gen_placeholders.py`) | Projeye ait |
+| Zar Gotik yazı tipi (Germania One, ğĞşŞ eklendi) | Google Fonts | OFL (`Art/Fonts/ZarGotik-OFL.txt`) |
 | Unity MCP (`com.coplaydev.unity-mcp`) | github.com/CoplayDev/unity-mcp | MIT (yalnızca editör aracı, oyuna girmez) |
 
 ## Kurallar

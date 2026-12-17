@@ -166,7 +166,7 @@ namespace ZarDuello.Game
             {
                 case CardColor.Yesil: return a.frameUtility;   // yeşil çerçeve
                 case CardColor.Mavi: return a.frameDefense;    // mavi çerçeve
-                case CardColor.Beyaz: return a.frameWhite != null ? a.frameWhite : a.frameUpgrade; // beyaz çerçeve
+                case CardColor.Beyaz: return a.frameWhite;   // beyaz çerçeve
                 default: return a.frameAttack;                 // kırmızı çerçeve
             }
         }

@@ -15,23 +15,17 @@ MonoBehaviour:
   diceMaterial: {fileID: 2100000, guid: 5da206f0113406646864498a099518e8, type: 2}
   feltMaterial: {fileID: 2100000, guid: c9aa38f532a106d4783e874d01754e03, type: 2}
   woodMaterial: {fileID: 2100000, guid: ada48258a8563e643aa0cbe7bf54abfb, type: 2}
-  boardMaterial: {fileID: 2100000, guid: 13ea8e726d05fc24980e86935aee5adb, type: 2}
-  cardMaterial: {fileID: 2100000, guid: ca20deeb5879cbc4198c8408042d33f5, type: 2}
   cardBack: {fileID: 2800000, guid: 0ab757ba2d9a2104e91d2fa25f742151, type: 3}
   frameAttack: {fileID: 2800000, guid: 226499491f909a84d9100d02c5d26bd9, type: 3}
   frameDefense: {fileID: 2800000, guid: dccf27f9d77941a41ad1d4e1b35c3c7b, type: 3}
   frameUtility: {fileID: 2800000, guid: 742e851f788d22044b3b7f9b868d48f1, type: 3}
-  frameUpgrade: {fileID: 2800000, guid: 8e3e399b3498ba74ca8956ab5537f225, type: 3}
   frameWhite: {fileID: 2800000, guid: b1dbcdce5be24253a3ee71592f653159, type: 3}
   iconPoison: {fileID: 2800000, guid: 3833748c29372694aa8aee11c07f27e9, type: 3}
   iconStun: {fileID: 2800000, guid: d3600cbc172394941ac4840c4b85bc5c, type: 3}
   iconShield: {fileID: 2800000, guid: d88ca08390debee4ea6733a525dfbc67, type: 3}
-  iconHeart: {fileID: 2800000, guid: b3634d5c4fd642249a0f1a599e0f5319, type: 3}
   iconEnergy: {fileID: 2800000, guid: 0822fd7506edf144fb731a11e10003ec, type: 3}
   iconSword: {fileID: 2800000, guid: 447fea9796df7ad42843227e1d3c9d40, type: 3}
   iconStar: {fileID: 2800000, guid: 33de825d669d57e43851cb48d1ca9eaf, type: 3}
-  iconBolt: {fileID: 2800000, guid: 5a2d4f683bced214b8157b8d19f812df, type: 3}
-  iconSkull: {fileID: 2800000, guid: 393ba7ff893d8c7438091d770f4d0950, type: 3}
   playerBoard: {fileID: 2800000, guid: 02848d3e819c0174fa24c2a525c48507, type: 3}
   diceAtlas: {fileID: 2800000, guid: 1928dba5e93d6c44eb83cf1946860da2, type: 3}
   menuFont: {fileID: 12800000, guid: 3664e7638c87daf4196419d55e74de86, type: 3}
@@ -63,7 +57,6 @@ MonoBehaviour:
   diceThrow:
   - {fileID: 8300000, guid: edc48df3936c4f242bcb57c10ecd3043, type: 3}
   - {fileID: 8300000, guid: 5a3b36959781e2544a5c9d11cf9c0d95, type: 3}
-  diceShuffle: {fileID: 8300000, guid: b203cceadad8f4c4ba578abc3f28585e, type: 3}
   cardPlace:
   - {fileID: 8300000, guid: 5e9a3a64210c1f94db21b1d03d88bcf0, type: 3}
   - {fileID: 8300000, guid: 957ec83b24ef9664f89e6a1ac75ac2be, type: 3}

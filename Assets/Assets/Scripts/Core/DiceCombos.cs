@@ -51,31 +51,6 @@ namespace ZarDuello.Core
             Math.Max(Math.Max(Count(DiceSymbol.A), Count(DiceSymbol.B)), Math.Max(Count(DiceSymbol.C), Count(DiceSymbol.D)));
         public bool Has(ComboType combo) => (Combos & combo) == combo;
 
-        /// <summary>En çok tekrar eden yüzün adedi.</summary>
-        public int MaxOfAKind
-        {
-            get
-            {
-                int m = 0;
-                for (int i = 1; i <= 6; i++) m = Math.Max(m, _counts[i]);
-                return m;
-            }
-        }
-
-        public int LongestRun
-        {
-            get
-            {
-                int best = 0, run = 0;
-                for (int i = 1; i <= 6; i++)
-                {
-                    run = _counts[i] > 0 ? run + 1 : 0;
-                    best = Math.Max(best, run);
-                }
-                return best;
-            }
-        }
-
         private static ComboType Evaluate(int[] counts)
         {
             var c = ComboType.None;

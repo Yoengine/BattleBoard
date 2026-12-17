@@ -237,7 +237,7 @@ namespace ZarDuello.Core
 
         // --- Kahramana özel kartlar (yalnızca o kahramanın destesine girer) ---
 
-        // Sınır Bekçisi
+        // Çöl Tüccarı (kartlar eski Sınır Bekçisi'nden kaldı; kimlikleri aynı)
         public static readonly CardDef BekciYemini = new CardDef("bekci_yemini", "Bekçi Yemini", 2, G,
             "2 Kalkan ve 2 can kazan.", E(CardEffectKind.Shield, 2), E(CardEffectKind.Heal, 2));
         public static readonly CardDef SaglamDurus = new CardDef("saglam_durus", "Sağlam Duruş", 1, R,

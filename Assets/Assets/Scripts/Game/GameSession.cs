@@ -14,7 +14,7 @@ namespace ZarDuello.Game
         public static GameMode Mode = GameMode.Hotseat;
         public static string Player1Name = "Oyuncu 1";
         public static string Player2Name = "Oyuncu 2";
-        /// <summary>Seçilen kahramanlar. Seçim ekranı atlanırsa (ör. sahne doğrudan açılırsa) Sınır Bekçisi.</summary>
+        /// <summary>Seçilen kahramanlar. Seçim ekranı atlanırsa (ör. sahne doğrudan açılırsa) Çöl Tüccarı.</summary>
         public static HeroDef Player1Hero = HeroDatabase.ColTuccari;
         public static HeroDef Player2Hero = HeroDatabase.ColTuccari;
 

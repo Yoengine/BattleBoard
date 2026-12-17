@@ -51,7 +51,9 @@ def draw_symbol(d, kind, cx, cy, r, col, bg=(0, 0, 0, 0)):
 SYMBOLS = [("sword", (200, 60, 60)), ("shield", (70, 120, 200)), ("heart", (220, 80, 120)),
            ("star", GOLD), ("bolt", (240, 200, 40)), ("skull", (120, 120, 130))]
 
+# Kalp, şimşek ve kurukafa ikonları oyunda kullanılmıyor (yalnızca zar atlasında çizilir).
 for kind, col in SYMBOLS + [("drop", (90, 180, 70)), ("spiral", (170, 110, 220)), ("gem", (60, 200, 220))]:
+    if kind in ("heart", "bolt", "skull"): continue
     img = Image.new("RGBA", (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
     draw_symbol(d, kind, 128, 128, 100, col + (255,)); save(img, "Icons", f"icon_{kind}.png")
 
@@ -77,31 +79,7 @@ draw_symbol(d, "star", cx, cy, 120, GOLD + (255,))
 d.text((cx, H - 110), "PLACEHOLDER", font=font(36), fill=(140, 115, 40), anchor="mm")
 save(back, "Cards", "card_back.png")
 
-# ---------- Kart ön çerçeveleri (şeffaf görsel penceresi) ----------
-# Düzen (px): isim 40-130, görsel penceresi 60,150 - 690,600, tip şeridi 610-660, açıklama 675-990
-FRAMES = {"attack": (170, 50, 50), "defense": (50, 90, 170), "utility": (60, 140, 80), "upgrade": (150, 90, 170), "white": (222, 222, 230)}
-for name, col in FRAMES.items():
-    f = Image.new("RGBA", (W, H), col + (255,)); d = ImageDraw.Draw(f)
-    d.rounded_rectangle([0, 0, W - 1, H - 1], 40, outline=GOLD, width=14)
-    d.rounded_rectangle([60, 40, 690, 130], 20, fill=PARCH, outline=GOLD, width=5)          # isim
-    d.rounded_rectangle([60, 675, 690, 990], 20, fill=PARCH, outline=GOLD, width=5)         # açıklama
-    d.rounded_rectangle([140, 612, 610, 662], 16, fill=DARK, outline=GOLD, width=4)         # tip şeridi
-    d.text((W//2, 637), name.upper(), font=font(30), fill=GOLD, anchor="mm")
-    d.rectangle([60, 150, 690, 600], fill=(0, 0, 0, 0))                                      # görsel penceresi
-    d.rectangle([60, 150, 690, 600], outline=GOLD, width=6)
-    d.ellipse([10, 10, 120, 120], fill=DARK, outline=GOLD, width=6)                          # maliyet
-    draw_symbol(d, "gem", 65, 65, 34, (60, 200, 220, 160))
-    # örnek yazılar yok; Unity'de TextMeshPro ile yazılacak
-    save(f, "Cards", f"card_frame_{name}.png")
-
-# Düzen kılavuzu (sadece referans, oyunda kullanılmaz)
-g = Image.open(os.path.join(ART, "Cards", "card_frame_attack.png")).copy(); d = ImageDraw.Draw(g)
-d.rectangle([60, 150, 690, 600], fill=(80, 80, 80, 255))
-for (x0, y0, x1, y1), t in [((60, 40, 690, 130), "KART ADI"), ((60, 150, 690, 600), "GÖRSEL 630x450"),
-                            ((60, 675, 690, 990), "ETKİ METNİ"), ((10, 10, 120, 120), "")]:
-    if t: d.text(((x0 + x1)//2, (y0 + y1)//2), t, font=font(40), fill=(30, 30, 30) if "GÖRSEL" not in t else (230, 230, 230), anchor="mm")
-d.text((65, 65), "2", font=font(56), fill=(255, 255, 255), anchor="mm")
-save(g, "Cards", "card_layout_guide.png")
+# Kart ön çerçeveleri artık Tools~/gen_card_frames.py ile üretilir.
 
 # ---------- Oyuncu paneli ----------
 # Deste/atılan kutuları panodan çıkarıldı (yığınlar panonun sağında, masada durur).
