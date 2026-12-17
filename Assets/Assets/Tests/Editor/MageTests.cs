@@ -43,7 +43,7 @@ namespace ZarDuello.Tests
             Assert.AreEqual(1, r.Count(DiceSymbol.C));
             Assert.AreEqual(1, r.Count(DiceSymbol.D));
             Assert.AreEqual("Kara Büyücü", Mage.Name);
-            Assert.AreEqual(7, Mage.Abilities.Count);
+            Assert.AreEqual(6, Mage.Abilities.Count);
             Assert.IsNotNull(Mage.Passive);
             Assert.IsNotNull(Mage.Defence);
         }
@@ -94,6 +94,18 @@ namespace ZarDuello.Tests
             int rewards = me.Status(StatusType.Ates) + me.Status(StatusType.BuyuCemberi) + me.Status(StatusType.Koruma)
                           + (me.Hand.Count - hand) / 2;
             Assert.GreaterOrEqual(rewards, 1, "en az bir ödül alınır (tokenlerin sınırı 1)");
+        }
+
+        [Test]
+        public void FlameBolt_SmallAndLargeStraight_InOneBox()
+        {
+            var bolt = Mage.Abilities[Ability("Alev Oku")];
+            var small = bolt.Resolve(new DiceResult(F(1, 2, 3, 4, 4), Mage.Dice));
+            Assert.AreEqual(6, small.Damage);
+            Assert.AreEqual(1, small.Heal);
+            var large = bolt.Resolve(new DiceResult(F(1, 2, 3, 4, 5), Mage.Dice));
+            Assert.AreEqual(8, large.Damage);
+            Assert.AreEqual(3, large.Heal);
         }
 
         [Test]

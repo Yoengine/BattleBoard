@@ -42,6 +42,28 @@ namespace ZarDuello.Game
             }
         }
 
+        /// <summary>Oyuncu panosunda yetenek kutularının arkasına serilen kahraman görseli (yoksa null).</summary>
+        public static Texture2D BoardArt(GameAssets a, HeroDef hero)
+        {
+            switch (hero?.Id)
+            {
+                case "bataklik_cadisi": return a.boardArtKaraBuyucu;
+                case "kizil_akinci": return a.boardArtAdaletSovalyesi;
+                default: return null;
+            }
+        }
+
+        /// <summary>Görselli panoda cam kutuların dolgu tonu: kahramanın görseline uyan koyu, saydam renk.</summary>
+        public static Color GlassTint(HeroDef hero)
+        {
+            switch (hero?.Id)
+            {
+                // Adalet Şövalyesi görseli daha parlak (şimşek, gümüş zırh): biraz daha koyu, kırmızı ton.
+                case "kizil_akinci": return new Color(0.16f, 0.03f, 0.04f, 0.30f);
+                default: return new Color(0.08f, 0.06f, 0.14f, 0.22f); // koyu mor (Kara Büyücü)
+            }
+        }
+
         /// <summary>Yer tutucu portrede görünen baş harfler (ör. "SB").</summary>
         public static string Initials(HeroDef hero)
         {

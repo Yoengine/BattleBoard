@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -67,13 +68,14 @@ namespace ZarDuello.Game
             _panels = new PlayerPanelView[2];
             _zoneOutlines = new GameObject[2];
             _prompts = new Text[2];
+            _sideObjects = new List<Transform>[2];
             _decks = new CardPileView[2];
             _discards = new CardPileView[2];
             for (int i = 0; i < 2; i++)
             {
                 int idx = i;
                 // Oyuncu panosu masanın üzerinde (yakın yarı 1. oyuncu, karşı yarı 2. oyuncu).
-                BoardLayout.BuildHeroZone(table, _assets, i, HeroVisuals.Zone(_assets, Match.Players[i].Hero), TableBuilder.TableSize);
+                var zone = BoardLayout.BuildHeroZone(table, _assets, i, HeroVisuals.Zone(_assets, Match.Players[i].Hero), TableBuilder.TableSize);
                 _zoneOutlines[i] = BoardLayout.BuildZoneOutline(table, _assets, i, TableBuilder.TableSize);
                 _prompts[i] = BoardLayout.BuildPromptLabel(table, i, cam);
                 var board = BoardLayout.BuildBoard(table, _assets, i, cam);
@@ -81,6 +83,10 @@ namespace ZarDuello.Game
                 _panels[i].Root.Stretch();
                 _decks[i] = new CardPileView(table, _assets, BoardLayout.PileCenter(i, 0), "Deste", false, cam);
                 _discards[i] = new CardPileView(table, _assets, BoardLayout.PileCenter(i, 1), "Atılan", true, cam);
+                // Hotseat'te taraf değişince yansıtılacak nesneler (z ekseninde).
+                _sideObjects[i] = new List<Transform> { board.parent, _decks[i].Root, _discards[i].Root };
+                if (zone != null) _sideObjects[i].Add(zone.transform);
+                foreach (Transform edge in _zoneOutlines[i].transform) _sideObjects[i].Add(edge);
                 _panels[i].AbilityClicked += a => { if (IsHumanTurn(Match.Players[idx])) OnAbilityClicked(a); };
                 _panels[i].PassiveClicked += () => OnPassiveClicked(Match.Players[idx]);
             }
@@ -112,7 +118,30 @@ namespace ZarDuello.Game
         private Text[] _prompts;
         private PlayerState HandOwner => _ai != null ? Match.Players[1 - _ai.Player.Index] : Match.Controller;
 
-        private static int SideOf(PlayerState p) => p.Index == 0 ? +1 : -1;
+        private List<Transform>[] _sideObjects;
+        /// <summary>Hotseat'te 2. oyuncunun sırası: taraflar yer değiştirmiş, 2. oyuncu yakın yarıda.</summary>
+        private bool _swapped;
+
+        /// <summary>Oyuncunun oturduğu yarı: 0 yakın (kameraya dönük), 1 karşı.</summary>
+        private int SeatOf(PlayerState p) => _swapped ? 1 - p.Index : p.Index;
+        private int SideOf(PlayerState p) => SeatOf(p) == 0 ? +1 : -1;
+
+        /// <summary>
+        /// Hotseat'te sırası gelen oyuncunun panosu yakın yarıya gelir: iki oyuncunun tarafları
+        /// z ekseninde yansıtılarak yer değiştirir. Bilgisayara karşı oyunda insan hep yakın yarıdadır.
+        /// </summary>
+        private void UpdateSeats(MatchController m)
+        {
+            bool want = _ai == null && m.Phase != Phase.GameOver ? m.Active.Index == 1 : _swapped;
+            if (want == _swapped) return;
+            _swapped = want;
+            for (int i = 0; i < 2; i++)
+                foreach (var t in _sideObjects[i])
+                {
+                    var pos = t.localPosition;
+                    t.localPosition = new Vector3(pos.x, pos.y, -pos.z);
+                }
+        }
 
         private void Play(AudioClip[] clips)
         {
@@ -355,6 +384,7 @@ namespace ZarDuello.Game
         private void Refresh()
         {
             var m = Match;
+            UpdateSeats(m);
             for (int i = 0; i < 2; i++)
             {
                 var p = m.Players[i];
@@ -366,9 +396,9 @@ namespace ZarDuello.Game
                 _discards[i].Set(p.Discard.Count, p.Discard.Count > 0 && !p.DiscardTopHidden ? p.Discard[p.Discard.Count - 1] : null);
             }
             _hand.Refresh(m, HandOwner);
-            // Elin sahibine sorulan soru, orta şeritte onun tarafında yazar.
-            for (int i = 0; i < 2; i++)
-                if (_prompts[i] != null) _prompts[i].text = HandOwner.Index == i && m.Phase != Phase.GameOver ? _hand.Title : "";
+            // Elin sahibine sorulan soru, orta şeritte onun oturduğu yarıda yazar (yazı yerleri yarıya bağlıdır).
+            for (int s = 0; s < 2; s++)
+                if (_prompts[s] != null) _prompts[s].text = SeatOf(HandOwner) == s && m.Phase != Phase.GameOver ? _hand.Title : "";
             _hud.SetPhase(m.Phase);
             // Zarlar, onları atan kahramanın zarı: Defence'ta pasifin, diğer zamanlarda aktifin.
             if (m.Phase != Phase.GameOver)

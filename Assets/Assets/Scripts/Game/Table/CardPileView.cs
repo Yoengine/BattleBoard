@@ -19,6 +19,9 @@ namespace ZarDuello.Game
         private readonly Text _label;
         private readonly string _title;
         private int _count = -1;
+
+        /// <summary>Yuvanın masadaki kökü (hotseat'te taraf değişince taşınır).</summary>
+        public Transform Root { get; }
         private CardDef _topCard;
 
         public CardPileView(Transform table, GameAssets assets, Vector3 center, string title, bool faceUp, Camera cam)
@@ -29,6 +32,7 @@ namespace ZarDuello.Game
             var root = new GameObject($"Yuva {title}").transform;
             root.SetParent(table, false);
             root.localPosition = center;
+            Root = root;
 
             // Yuva zemini: kartın biraz dışına taşan koyu çerçeve.
             var slot = GameObject.CreatePrimitive(PrimitiveType.Cube);

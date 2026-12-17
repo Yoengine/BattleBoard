@@ -44,6 +44,11 @@ namespace ZarDuello.Game
         public Texture2D zoneBuyucu;
         public Texture2D zoneKizilAkinci;
         public Texture2D zoneColTuccari;
+        [Header("Kahramana özel pano görselleri (yetenek kutularının arkasında)")]
+        [Tooltip("Kara Büyücü panosunun arka görseli (1720x1024, simgelerin üstü saydam)")]
+        public Texture2D boardArtKaraBuyucu;
+        [Tooltip("Adalet Şövalyesi panosunun arka görseli (1720x1024, simgelerin üstü saydam)")]
+        public Texture2D boardArtAdaletSovalyesi;
         public Texture2D iconFullscreen;
         public Texture2D iconSoundOn;
         public Texture2D iconSoundOff;

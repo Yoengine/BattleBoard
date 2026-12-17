@@ -38,6 +38,20 @@ namespace ZarDuello.Game
         private readonly Image _activeFrame;
         private readonly Image _hpFlash;
         private float _flashTime;
+        // Cam görünümü: kahraman görseli olan panoda tüm kutular tek renk ve neredeyse saydam;
+        // durum (seçilebilir / şartı tutuyor) dolguyla değil kenar rengiyle gösterilir.
+        private bool _glass;
+        private Color _glassFill; // kahramana göre (HeroVisuals.GlassTint)
+        private static readonly Color GlassText = new Color(0.97f, 0.95f, 1f);
+        private static readonly Color GlassReq = new Color(1f, 0.85f, 0.45f);
+        private static readonly Color GlassEdge = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.6f);
+        private const float GlassEdgeWidth = 2f, GlassEdgeWidthState = 3f;
+        private Image[][] _abilityEdges;
+        private Image[] _passiveEdges;
+
+        private Color Fill(Color normal) => _glass ? _glassFill : normal;
+        private Color Ink(Color normal) => _glass ? GlassText : normal;
+        private Color Req(Color normal) => _glass ? GlassReq : normal;
 
         public PlayerPanelView(Transform parent, GameAssets assets, PlayerState player)
         {
@@ -50,6 +64,18 @@ namespace ZarDuello.Game
             var board = Ui.Raw("Pano", Root, assets.playerBoard);
             board.rectTransform.Stretch();
             board.raycastTarget = false;
+
+            // Kahramana özel pano görseli: panonun üstüne, yetenek kutularının altına serilir.
+            // Görsel varsa kutular cam gibi saydam olur, böylece karakter kutuların arkasından görünür.
+            var art = HeroVisuals.BoardArt(assets, player.Hero);
+            if (art != null)
+            {
+                var artImg = Ui.Raw("Kahraman Görseli", Root, art);
+                artImg.rectTransform.Stretch();
+                artImg.raycastTarget = false;
+                _glass = true;
+                _glassFill = HeroVisuals.GlassTint(player.Hero);
+            }
 
             // Portre alanı: baskılı yazıyı ört; kahraman adı ve unvanı (portre görseli sonradan eklenecek).
             // Portre görseli gelene kadar kahramanın renginde koyu bir yer tutucu.
@@ -81,6 +107,7 @@ namespace ZarDuello.Game
             float pitch = 1200f / cols, boxW = cols == 3 ? 360 : pitch - 20;
             _abilityButtons = new Button[abilities.Count];
             _abilityBacks = new Image[abilities.Count];
+            _abilityEdges = new Image[abilities.Count][];
             for (int i = 0; i < boxes; i++)
             {
                 int col = i % cols, row = i / cols;
@@ -88,38 +115,40 @@ namespace ZarDuello.Game
                 if (i == abilities.Count && passive != null)
                 {
                     // Pasif özellik: bir yetenek kutusunu doldurur; tıklanınca kullanılır.
-                    _passiveBack = Ui.Image("Pasif", Root, new Color(0.86f, 0.8f, 0.95f));
+                    _passiveBack = Ui.Image("Pasif", Root, Fill(new Color(0.86f, 0.8f, 0.95f)));
                     Place(_passiveBack.rectTransform, x, y, boxW, 290);
                     _passiveBack.gameObject.AddComponent<ZoomSource>();
                     var pbtn = _passiveBack.gameObject.AddComponent<Button>();
                     pbtn.transition = Selectable.Transition.None;
                     pbtn.onClick.AddListener(() => PassiveClicked?.Invoke());
-                    var pt = Ui.Text("Ad", _passiveBack.transform, $"PASİF\n{passive.Name}", 22, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    var pt = Ui.Text("Ad", _passiveBack.transform, $"PASİF\n{passive.Name}", 22, Ink(Ui.Ink), TextAnchor.MiddleCenter, FontStyle.Bold);
                     pt.rectTransform.PlaceTopLeft(4, 4, 192, 60);
-                    var pfx = Ui.Text("Etki", _passiveBack.transform, passive.Text, 18, Ui.Ink);
+                    var pfx = Ui.Text("Etki", _passiveBack.transform, passive.Text, 18, Ink(Ui.Ink));
                     pfx.rectTransform.PlaceTopLeft(6, 70, 188, 86);
                     ScaleChildren(_passiveBack.rectTransform, boxW * S, 290 * S, 200, 160);
+                    _passiveEdges = GlassBox(_passiveBack);
                     continue;
                 }
                 if (i >= abilities.Count)
                 {
                     // Savunma yeteneği: tıklanmaz, Defence'ta savunma zarlarını bu belirler.
-                    var dback = Ui.Image("Savunma", Root, new Color(0.78f, 0.86f, 0.95f));
+                    var dback = Ui.Image("Savunma", Root, Fill(new Color(0.78f, 0.86f, 0.95f)));
                     Place(dback.rectTransform, x, y, boxW, 290);
                     dback.raycastTarget = true; // tıklanmaz ama Alt ile büyütülebilsin
                     dback.gameObject.AddComponent<ZoomSource>();
-                    var dt = Ui.Text("Ad", dback.transform, $"SAVUNMA\n{defence.Name}", 22, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    var dt = Ui.Text("Ad", dback.transform, $"SAVUNMA\n{defence.Name}", 22, Ink(Ui.Ink), TextAnchor.MiddleCenter, FontStyle.Bold);
                     dt.rectTransform.PlaceTopLeft(4, 4, 192, 60);
-                    var dr = Ui.Text("Şart", dback.transform, defence.Requirement, 20, new Color(0.15f, 0.25f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                    var dr = Ui.Text("Şart", dback.transform, defence.Requirement, 20, Req(new Color(0.15f, 0.25f, 0.6f)), TextAnchor.MiddleCenter, FontStyle.Bold);
                     dr.rectTransform.PlaceTopLeft(4, 64, 192, 26);
-                    var dfx = Ui.Text("Etki", dback.transform, defence.EffectText, 18, Ui.Ink);
+                    var dfx = Ui.Text("Etki", dback.transform, defence.EffectText, 18, Ink(Ui.Ink));
                     dfx.rectTransform.PlaceTopLeft(6, 92, 188, 64);
                     ScaleChildren(dback.rectTransform, boxW * S, 290 * S, 200, 160);
+                    GlassBox(dback);
                     continue;
                 }
                 var ability = abilities[i];
                 int idx = i;
-                var back = Ui.Image($"Yetenek {i + 1}", Root, Ui.Parchment);
+                var back = Ui.Image($"Yetenek {i + 1}", Root, Fill(Ui.Parchment));
                 Place(back.rectTransform, x, y, boxW, 290);
                 back.gameObject.AddComponent<ZoomSource>();
                 var btn = back.gameObject.AddComponent<Button>();
@@ -128,13 +157,14 @@ namespace ZarDuello.Game
                 _abilityButtons[i] = btn;
                 _abilityBacks[i] = back;
 
-                var title = Ui.Text("Ad", back.transform, ability.Name, 24, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+                var title = Ui.Text("Ad", back.transform, ability.Name, 24, Ink(Ui.Ink), TextAnchor.MiddleCenter, FontStyle.Bold);
                 title.rectTransform.PlaceTopLeft(4, 4, 192, 44);
-                var req = Ui.Text("Şart", back.transform, ability.Requirement, 22, new Color(0.6f, 0.15f, 0.1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+                var req = Ui.Text("Şart", back.transform, ability.Requirement, 22, Req(new Color(0.6f, 0.15f, 0.1f)), TextAnchor.MiddleCenter, FontStyle.Bold);
                 req.rectTransform.PlaceTopLeft(4, 48, 192, 30);
-                var fx = Ui.Text("Etki", back.transform, ability.EffectText, 18, Ui.Ink);
+                var fx = Ui.Text("Etki", back.transform, ability.EffectText, 18, Ink(Ui.Ink));
                 fx.rectTransform.PlaceTopLeft(6, 80, 188, 76);
                 ScaleChildren(back.rectTransform, boxW * S, 290 * S, 200, 160);
+                _abilityEdges[i] = GlassBox(back);
             }
 
             // Durum efektleri: ilk üç daire Zehir, Sersemletme, Kalkan; sonraki üçü tokenler.
@@ -160,6 +190,51 @@ namespace ZarDuello.Game
                 _statusCounts[i] = t;
             }
 
+        }
+
+        /// <summary>
+        /// Cam görünümünde kutuya ince altın kenar çizer ve içindeki yazılara kontur + gölge ekler.
+        /// Kenar Outline ile değil dört ince şeritle çizilir: saydam dolguda Outline dolgunun kopyalarını
+        /// basıp kutunun içini boyar. Cam görünümü yoksa hiçbir şey yapmaz (null döner).
+        /// </summary>
+        private Image[] GlassBox(Image box)
+        {
+            if (!_glass) return null;
+            foreach (var t in box.GetComponentsInChildren<Text>(true))
+            {
+                var o = t.gameObject.AddComponent<Outline>();
+                o.effectColor = new Color(0, 0, 0, 0.9f);
+                o.effectDistance = new Vector2(2, -2);
+                var sh = t.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0, 0, 0, 0.6f);
+                sh.effectDistance = new Vector2(3, -3);
+            }
+            var edges = new Image[4];
+            for (int e = 0; e < 4; e++)
+            {
+                var img = Ui.Image("Kenar", box.transform, GlassEdge);
+                img.raycastTarget = false;
+                edges[e] = img;
+            }
+            SetEdges(edges, GlassEdge, GlassEdgeWidth);
+            return edges;
+        }
+
+        /// <summary>Kenar şeritlerini (üst, alt, sol, sağ) verilen renk ve kalınlıkta kutunun iç kenarına yerleştirir.</summary>
+        private static void SetEdges(Image[] edges, Color color, float width)
+        {
+            if (edges == null) return;
+            for (int e = 0; e < 4; e++)
+            {
+                var rt = edges[e].rectTransform;
+                bool horizontal = e < 2;
+                rt.anchorMin = new Vector2(e == 3 ? 1 : 0, e == 0 ? 1 : 0);
+                rt.anchorMax = new Vector2(e == 2 ? 0 : 1, e == 1 ? 0 : 1);
+                rt.pivot = new Vector2(e == 3 ? 1 : 0, e == 0 ? 1 : 0);
+                rt.anchoredPosition = Vector2.zero;
+                rt.sizeDelta = horizontal ? new Vector2(0, width) : new Vector2(width, 0);
+                edges[e].color = color;
+            }
         }
 
         private static void Place(RectTransform rt, float px, float py, float pw, float ph)
@@ -190,7 +265,8 @@ namespace ZarDuello.Game
 
         public void Refresh(MatchController match, PlayerState p)
         {
-            _name.text = p.Name;
+            // Eldeki kart sayısı herkese açık bilgidir: rakibinki de görünsün.
+            _name.text = $"{p.Name}\n<size=24>Elde {p.Hand.Count} kart</size>";
             _hp.text = $"{p.Hp}";
             _energy.text = $"{p.Energy}";
 
@@ -231,7 +307,13 @@ namespace ZarDuello.Game
             _bonus.text = bonus.Trim();
 
             if (_passiveBack != null)
-                _passiveBack.color = match.CanNudgeDice(p) ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f);
+            {
+                bool nudge = match.CanNudgeDice(p);
+                if (_glass)
+                    SetEdges(_passiveEdges, nudge ? new Color(0.85f, 0.7f, 1f) : GlassEdge, nudge ? GlassEdgeWidthState : GlassEdgeWidth);
+                else
+                    _passiveBack.color = nudge ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f);
+            }
 
             bool isActive = match.Active == p && match.Phase != Phase.GameOver;
             // Sıra göstergesi artık masada (oyuncunun masa yarısının çevresi); tahta çerçevesi boyanmaz.
@@ -246,6 +328,14 @@ namespace ZarDuello.Game
                 bool selectable = available != null && available.Contains(i);
                 bool met = showDice && p.Hero.Abilities[i].IsMet(result);
                 _abilityButtons[i].interactable = selectable;
+                if (_glass)
+                {
+                    // Cam görünümünde dolgu sabit; durum yalnızca kenar rengiyle (turuncu / yeşil) gösterilir.
+                    if (selectable) SetEdges(_abilityEdges[i], new Color(1f, 0.6f, 0.1f), GlassEdgeWidthState);
+                    else if (met) SetEdges(_abilityEdges[i], new Color(0.4f, 0.8f, 0.3f), GlassEdgeWidthState);
+                    else SetEdges(_abilityEdges[i], GlassEdge, GlassEdgeWidth);
+                    continue;
+                }
                 _abilityBacks[i].color = selectable ? new Color(1f, 0.95f, 0.6f)
                     : met ? new Color(0.95f, 0.92f, 0.7f) : Ui.Parchment;
                 var outline = _abilityBacks[i].GetComponent<Outline>();
