@@ -123,5 +123,5 @@ Konumlar `Game/Table/BoardLayout.cs` içinde tek yerde tanımlıdır.
    Hazır build'i çalıştırmak için `Builds/Windows/ZarDuellosu.exe` dosyasını açın (klasördeki diğer dosyalarla birlikte kopyalanmalıdır).
 
 ## Kurallar
-- Yalnızca CC0 / OFL / projede üretilmiş asset; YZ ile üretilmiş görsel/ses yok.
+- CC0 / OFL / projede üretilmiş asset; YZ ile üretilen görseller beyanla serbest (ders kuralı, düzey 3) ve `ASSETS.md`'de araç adıyla "YZ ile üretilmiştir" diye listelenir.
 - Özellik dalları ile çalışılır; YZ destekli her commit `AI-assisted: Claude Code` satırıyla biter.

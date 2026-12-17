@@ -20,7 +20,7 @@ Oyunun tüm dosyaları `Assets/Assets/` altında. `~` ile biten klasörleri Unit
 | Alan | Piksel (x0, y0, x1, y1) |
 |---|---|
 | Kart adı | 60, 40, 690, 130 |
-| **Görsel penceresi (şeffaf)** | 60, 150, 690, 600 → kart görselleri **630x450** olmalı (sonradan eklenecek, YZ ile üretilmeyecek) |
+| **Görsel penceresi (şeffaf)** | 60, 150, 690, 600 → kart görselleri **630x450** olmalı (sonradan eklenecek) |
 | Tip şeridi | 140, 612, 610, 662 |
 | Etki metni | 60, 675, 690, 990 |
 | Maliyet rozeti | 10, 10, 120, 120 |
@@ -45,10 +45,11 @@ Blender olmadan da çalışılabilir: Unity küpü + `dice_face_atlas.png`.
 | Kenney Boardgame Pack (sesler) | kenney.nl | CC0 (`Audio/SFX/LICENSE_Kenney.txt`) |
 | Kart arkası, çerçeveler, panel, ikonlar, masa dokusu | Bu proje için üretildi (`Tools~/gen_placeholders.py`) | Projeye ait |
 | Zar Gotik yazı tipi (Germania One, ğĞşŞ eklendi) | Google Fonts | OFL (`Art/Fonts/ZarGotik-OFL.txt`) |
+| Kahraman pano görselleri (`Art/Board/board_art_kara_buyucu.png`, `board_art_adalet_sovalyesi.png`, `board_art_col_tuccari.png`) | Kullanıcı tarafından ComfyUI (Krea 2 modeli) ile üretildi; Unity'de kırpıldı | **YZ ile üretilmiştir** (ComfyUI, Krea 2) |
 | Unity MCP (`com.coplaydev.unity-mcp`) | github.com/CoplayDev/unity-mcp | MIT (yalnızca editör aracı, oyuna girmez) |
 
 ## Kurallar
-- Yalnızca CC0 / OFL / bu projede elle üretilmiş asset kullanılır. YZ ile üretilmiş görsel/ses kullanılmaz.
+- CC0 / OFL / bu projede üretilmiş asset kullanılır. YZ ile üretilen görsel ve sesler serbesttir (BIM427 Bölüm 7, düzey 3: beyanla serbest kullanım); her biri bu tabloda araç adıyla ve "YZ ile üretilmiştir" notuyla listelenir, Oyun Dokümanı'nın 4.7 bölümünde ve Ek E'de de beyan edilir.
 - Telifli içerik (ör. ticari oyunlardan alınmış dosyalar) projeye eklenmez.
 - Yeni asset eklerken bu tabloya kaynak ve lisans satırı eklenir.
 
