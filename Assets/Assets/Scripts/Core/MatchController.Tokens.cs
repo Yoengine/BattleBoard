@@ -3,7 +3,7 @@ using System;
 namespace ZarDuello.Core
 {
     /// <summary>
-    /// Kahramanlara özel mekanikler: Büyücünün tokenleri (Koruma, Ateş, Büyü Çemberi) ve
+    /// Kahramanlara özel mekanikler: Kara Büyücünün tokenleri (Koruma, Ateş, Büyü Çemberi) ve
     /// "kart feda edip zarı ±1" pasifi; Çöl Tüccarı'nın Kervan, Su, Kasırga ve kart atarak hasarı.
     /// </summary>
     public partial class MatchController

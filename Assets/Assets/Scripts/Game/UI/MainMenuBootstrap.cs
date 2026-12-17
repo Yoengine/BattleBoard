@@ -39,7 +39,7 @@ namespace ZarDuello.Game
             var canvas = Ui.CreateCanvas("Menü").transform;
             MenuStyle.Init(assets);
 
-            var title = MenuStyle.Label(Ui.Text("Başlık", canvas, "ZAR DÜELLOSU", 120, Ui.Gold), MenuStyle.Gold);
+            var title = MenuStyle.Label(Ui.Text("Başlık", canvas, "BATTLE BOARD", 120, Ui.Gold), MenuStyle.Gold);
             title.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(1400, 140));
             title.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
             var sub = MenuStyle.Label(Ui.Text("Alt Başlık", canvas, "Zar at, kart oyna, rakibini alt et", 38, Color.white), MenuStyle.Cream);
@@ -122,7 +122,7 @@ namespace ZarDuello.Game
             "• Son Faz: Tur sonu efektleri; sıra rakibe geçer.\n\n" +
             "Kombinasyonlar: Üçlü, Dörtlü, Beşli, Ful, Küçük Seri (ardışık 4), Büyük Seri (ardışık 5).\n" +
             "Zar yüzleri: 1 Kılıç, 2 Kalkan, 3 Kalp, 4 Yıldız, 5 Şimşek, 6 Kurukafa.\n" +
-            "Kendi zarı olan kahraman (ör. Kızıl Akıncı): 1-3 A, 4-5 B, 6 C sembolü; seriler sayıyla. Savunmasını kendi yeteneği belirler.\n\n" +
+            "Kendi zarı olan kahraman (ör. Adalet Şövalyesi): 1-3 A, 4-5 B, 6 C sembolü; seriler sayıyla. Savunmasını kendi yeteneği belirler.\n\n" +
             "Durum efektleri:\n" +
             "• Zehir: Tur başında yığın kadar hasar (kalkanı deler), her tur 1 azalır.\n" +
             "• Sersemletme: Sonraki zar aşamasında 1 atış hakkın eksik olur.\n" +

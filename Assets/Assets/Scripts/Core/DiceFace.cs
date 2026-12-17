@@ -13,7 +13,7 @@ namespace ZarDuello.Core
 
     /// <summary>
     /// Kahramana özel zarlarda her sayının sembolü. Hangi sayının hangi sembol olduğu
-    /// kahramana göre değişir (ör. Kızıl Akıncı "aaabbc": 1-3 A, 4-5 B, 6 C).
+    /// kahramana göre değişir (ör. Adalet Şövalyesi "aaabbc": 1-3 A, 4-5 B, 6 C).
     /// </summary>
     public enum DiceSymbol { A, B, C, D }
 

@@ -172,7 +172,7 @@ namespace ZarDuello.Core
 
     /// <summary>
     /// Oyunun özgün kahramanları. Her kahramanın yetenekleri ve 2 özel kartı vardır.
-    /// Çöl Tüccarı kart ve el odaklı, Kızıl Akıncı saldırgan, Büyücü token ve zar bükme odaklı.
+    /// Çöl Tüccarı kart ve el odaklı, Adalet Şövalyesi saldırgan, Kara Büyücü token ve zar bükme odaklı.
     /// </summary>
     public static class HeroDatabase
     {
@@ -230,7 +230,7 @@ namespace ZarDuello.Core
         /// Savunma zarı atılamayan vuruşlar ve yeniden saldırı; savunmada Kalp başına can kazanır.
         /// Yetenekler ve sayılar kullanıcının tasarımı (2026-12-16).
         /// </summary>
-        public static readonly HeroDef KizilAkinci = new HeroDef("kizil_akinci", "Kızıl Akıncı", "Saldırgan akıncı",
+        public static readonly HeroDef KizilAkinci = new HeroDef("kizil_akinci", "Adalet Şövalyesi", "Saldırgan şövalye",
             "Kılıç ve Şimşek ile savunma fırsatı vermeyen akınlar yapar, art arda saldırır. Savunmada Kalplerle can toplar.", new[]
         {
             new AbilityDef("Kanlı Kesik", "2 Kılıç + 2 Şimşek", "4 hasar, rakip savunma zarı atamaz (savunma kartı oynayabilir)",
@@ -277,12 +277,12 @@ namespace ZarDuello.Core
         }
 
         /// <summary>
-        /// Büyücü, kendine özel zarıyla: 1-2 Ateş, 3-4 Çember, 5 Kalkan, 6 Kitap.
+        /// Kara Büyücü, kendine özel zarıyla: 1-2 Ateş, 3-4 Çember, 5 Kalkan, 6 Kitap.
         /// Token toplar (Koruma, Ateş, Büyü Çemberi; her birinden en fazla 1) ve onları saldırı ve savunmada harcar.
         /// (Kimliği eski Bataklık Cadısı'ndan kalma: "bataklik_cadisi".)
         /// Pasifi: kart feda ederek kendi zarını ±1 değiştirir. Kullanıcının tasarımı (2026-12-16).
         /// </summary>
-        public static readonly HeroDef BataklikCadisi = new HeroDef("bataklik_cadisi", "Büyücü", "Rün ustası",
+        public static readonly HeroDef BataklikCadisi = new HeroDef("bataklik_cadisi", "Kara Büyücü", "Rün ustası",
             "Token toplar, büyü çemberiyle saldırısını büyütür, ateşle savunma zarını engeller. Kart feda ederek zarlarını eğip büker.", new[]
         {
             new AbilityDef("Koruma Büyüsü", "3 Ateş + 1 Kitap", "1 kart çek, 1 Koruma tokeni kazan",

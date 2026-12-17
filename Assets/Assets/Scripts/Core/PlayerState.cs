@@ -8,7 +8,7 @@ namespace ZarDuello.Core
         Zehir,          // tur başında hasar verir, her tur 1 azalır (kalkanı deler)
         Sersemletme,    // bir sonraki zar aşamasında 1 atış hakkı eksik
         Kalkan,         // gelen hasarı emer
-        // Büyücünün tokenleri (oyuncu kendi isteğiyle harcar):
+        // Kara Büyücünün tokenleri (oyuncu kendi isteğiyle harcar):
         Koruma,         // savunma kartı yerine: gelen saldırının yarısını engeller (yukarı yuvarlanır)
         Ates,           // saldırı 6'nın üstündeyse savunulamaz yapar
         BuyuCemberi,    // saldırıya +4 hasar
