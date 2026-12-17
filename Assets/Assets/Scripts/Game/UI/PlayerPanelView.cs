@@ -41,7 +41,7 @@ namespace ZarDuello.Game
         // Cam görünümü: kahraman görseli olan panoda tüm kutular tek renk ve neredeyse saydam;
         // durum (seçilebilir / şartı tutuyor) dolguyla değil kenar rengiyle gösterilir.
         private bool _glass;
-        private static readonly Color GlassFill = new Color(0.08f, 0.06f, 0.14f, 0.22f);
+        private Color _glassFill; // kahramana göre (HeroVisuals.GlassTint)
         private static readonly Color GlassText = new Color(0.97f, 0.95f, 1f);
         private static readonly Color GlassReq = new Color(1f, 0.85f, 0.45f);
         private static readonly Color GlassEdge = new Color(Ui.Gold.r, Ui.Gold.g, Ui.Gold.b, 0.6f);
@@ -49,7 +49,7 @@ namespace ZarDuello.Game
         private Image[][] _abilityEdges;
         private Image[] _passiveEdges;
 
-        private Color Fill(Color normal) => _glass ? GlassFill : normal;
+        private Color Fill(Color normal) => _glass ? _glassFill : normal;
         private Color Ink(Color normal) => _glass ? GlassText : normal;
         private Color Req(Color normal) => _glass ? GlassReq : normal;
 
@@ -74,6 +74,7 @@ namespace ZarDuello.Game
                 artImg.rectTransform.Stretch();
                 artImg.raycastTarget = false;
                 _glass = true;
+                _glassFill = HeroVisuals.GlassTint(player.Hero);
             }
 
             // Portre alanı: baskılı yazıyı ört; kahraman adı ve unvanı (portre görseli sonradan eklenecek).
