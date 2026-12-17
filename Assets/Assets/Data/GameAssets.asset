@@ -44,13 +44,19 @@ MonoBehaviour:
   gameBanner: {fileID: 2800000, guid: b0086de1d63f423f8c15542fe21e7f11, type: 3}
   zoneBuyucu: {fileID: 2800000, guid: 66bef56b82bf493d86512aab569c8407, type: 3}
   zoneKizilAkinci: {fileID: 2800000, guid: bd5ca69278a84c34a3ae3f308d65f57c, type: 3}
+  zoneColTuccari: {fileID: 2800000, guid: 687f8041c96b4fa78dd83c769c3275bd, type: 3}
   boardArtKaraBuyucu: {fileID: 2800000, guid: ec87112c2eb441499b042d7a4cb7227c, type: 3}
   boardArtAdaletSovalyesi: {fileID: 2800000, guid: c1d90a9552144f82ab4865786fa51ca6, type: 3}
   boardArtColTuccari: {fileID: 2800000, guid: 0c43bf971a1c425dbbea70f8ff07c563, type: 3}
-  zoneColTuccari: {fileID: 2800000, guid: 687f8041c96b4fa78dd83c769c3275bd, type: 3}
   iconFullscreen: {fileID: 2800000, guid: 6db5e206921046b8a1d8eb5e29927ceb, type: 3}
   iconSoundOn: {fileID: 2800000, guid: c644773b99e644928f02756b0df58138, type: 3}
   iconSoundOff: {fileID: 2800000, guid: 34e18774e7ef4454aaa6538fb7949c2d, type: 3}
+  tokenKoruma: {fileID: 2800000, guid: 3d47dc91b4e9f4941be9512e67d7229a, type: 3}
+  tokenAtes: {fileID: 2800000, guid: c1e29361ac405874b8115d3f59a293d9, type: 3}
+  tokenBuyuCemberi: {fileID: 2800000, guid: 33efdac55008efa40829424ae6fe6374, type: 3}
+  tokenKervan: {fileID: 2800000, guid: dd7e189ca08884c4f8606f9da8fa68a8, type: 3}
+  tokenSu: {fileID: 2800000, guid: 3ebd28c029cd27a4eb28b24a466e39db, type: 3}
+  tokenKasirga: {fileID: 2800000, guid: 5a67a89b3ee0ff24b8b1095c8f843d6b, type: 3}
   diceAtlasKizilAkinci: {fileID: 2800000, guid: ddc4260ac66d47cea03c620aff38cc68, type: 3}
   diceAtlasBataklikCadisi: {fileID: 2800000, guid: 5b7e2a9c41d84f0e9a3c6d1f2e8b4a71, type: 3}
   diceAtlasColTuccari: {fileID: 2800000, guid: 8c3f1d2e6a7b4c9d8e0f1a2b3c4d5e6f, type: 3}

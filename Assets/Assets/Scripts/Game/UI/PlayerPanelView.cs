@@ -34,6 +34,11 @@ namespace ZarDuello.Game
         private readonly Text[] _statusCounts = new Text[6];
         private readonly Text[] _statusLabels = new Text[6];
         private readonly Image[] _statusDim = new Image[6];
+        private readonly RawImage[] _statusIcons = new RawImage[6];
+        /// <summary>Her dairede o an gösterilen efekt (boşsa null): Alt ile büyütmede açıklaması gösterilir.</summary>
+        private readonly StatusType?[] _slotStatus = new StatusType?[6];
+        private readonly GameAssets _assets;
+        private PlayerState _player;
         private Image _passiveBack;
         private readonly Image _activeFrame;
         private readonly Image _hpFlash;
@@ -55,6 +60,7 @@ namespace ZarDuello.Game
 
         public PlayerPanelView(Transform parent, GameAssets assets, PlayerState player)
         {
+            _assets = assets;
             Root = Ui.Rect($"Panel {player.Name}", parent);
             Root.sizeDelta = new Vector2(CanvasWidth, Width / 2f);
 
@@ -178,6 +184,12 @@ namespace ZarDuello.Game
                     Place(label.rectTransform, cx[i] - 72, 830, 144, 60);
                     label.raycastTarget = false;
                     _statusLabels[i] = label;
+                    // Tokenin ikonu (varsa adın yerine gösterilir).
+                    var icon = Ui.Raw("Token İkonu", Root, null);
+                    Place(icon.rectTransform, cx[i] - 62, 813, 124, 124);
+                    icon.raycastTarget = false;
+                    icon.enabled = false;
+                    _statusIcons[i] = icon;
                 }
                 var dim = Ui.Image("Soluk", Root, new Color(0.08f, 0.07f, 0.1f, 0.7f));
                 Place(dim.rectTransform, cx[i] - 72, 803, 144, 144);
@@ -188,6 +200,11 @@ namespace ZarDuello.Game
                 shadow.effectColor = Color.black;
                 Place(t.rectTransform, cx[i] + 10, 890, 80, 60);
                 _statusCounts[i] = t;
+                // Alt + imleç: efektin adı ve ne işe yaradığı büyük gösterilir.
+                var hit = Ui.Image("Efekt Alanı", Root, new Color(0, 0, 0, 0));
+                Place(hit.rectTransform, cx[i] - 72, 803, 144, 144);
+                int slotIndex = i;
+                hit.gameObject.AddComponent<ZoomSource>().BuildDetail = layer => BuildStatusDetail(layer, _slotStatus[slotIndex]);
             }
 
         }
@@ -237,6 +254,64 @@ namespace ZarDuello.Game
             }
         }
 
+        /// <summary>Kahraman tokeninin ikonu (yoksa null; o zaman adı yazılır).</summary>
+        private Texture TokenIcon(StatusType s)
+        {
+            switch (s)
+            {
+                case StatusType.Koruma: return _assets.tokenKoruma;
+                case StatusType.Ates: return _assets.tokenAtes;
+                case StatusType.BuyuCemberi: return _assets.tokenBuyuCemberi;
+                case StatusType.Kervan: return _assets.tokenKervan;
+                case StatusType.Su: return _assets.tokenSu;
+                case StatusType.Kasirga: return _assets.tokenKasirga;
+                case StatusType.Zehir: return _assets.iconPoison;
+                case StatusType.Sersemletme: return _assets.iconStun;
+                case StatusType.Kalkan: return _assets.iconShield;
+                default: return null;
+            }
+        }
+
+        /// <summary>Efektin ne işe yaradığı (Alt ile büyütmede gösterilir).</summary>
+        public static string StatusDescription(StatusType s)
+        {
+            switch (s)
+            {
+                case StatusType.Zehir: return "Olumsuz efekt: tur başında hasar verir (kalkanı deler), her tur 1 azalır.";
+                case StatusType.Sersemletme: return "Olumsuz efekt: bir sonraki zar aşamasında 1 atış hakkın eksik olur.";
+                case StatusType.Kalkan: return "Gelen hasarı emer.";
+                case StatusType.Koruma: return "Token: savunma kartı yerine harcanır, gelen saldırının yarısını engeller (yukarı yuvarlanır).";
+                case StatusType.Ates: return $"Token: {MatchController.FireThreshold} ve üstü hasarlı saldırında harcanırsa rakip savunma zarı atamaz.";
+                case StatusType.BuyuCemberi: return "Token: saldırırken harcanır, saldırıya +4 hasar ekler.";
+                case StatusType.Kervan: return "Token: el sınırını 1 artırır, sınırsız birikir.";
+                case StatusType.Su: return "Token: her Ön Fazda 2 can kazandırır. En fazla 3 tane tutulur.";
+                case StatusType.Kasirga: return $"Olumsuz efekt: her {MatchController.KasirgaPerHandLimit} Kasırga el sınırını 1 düşürür.";
+                default: return "";
+            }
+        }
+
+        /// <summary>Alt ile büyütmede gösterilen efekt paneli: ikon, ad, sayı ve açıklama.</summary>
+        private RectTransform BuildStatusDetail(Transform layer, StatusType? status)
+        {
+            if (status == null) return null;
+            var st = status.Value;
+            var panel = Ui.Image("Efekt Bilgisi", layer, Color.white);
+            MenuStyle.Panel(panel, false);
+            var rt = panel.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(820, 320);
+            var icon = Ui.Raw("İkon", rt, TokenIcon(st));
+            icon.rectTransform.PlaceTopLeft(50, 50, 220, 220);
+            icon.enabled = icon.texture != null;
+            int n = _player.Status(st);
+            var name = MenuStyle.Label(Ui.Text("Ad", rt, $"{MatchController.StatusName(st)}  ×{n}", 52, MenuStyle.Gold, TextAnchor.MiddleLeft), MenuStyle.Gold);
+            name.rectTransform.PlaceTopLeft(300, 45, 480, 70);
+            var desc = Ui.Text("Açıklama", rt, StatusDescription(st), 32, MenuStyle.Cream, TextAnchor.UpperLeft);
+            desc.rectTransform.PlaceTopLeft(300, 125, 480, 160);
+            return rt;
+        }
+
         private static void Place(RectTransform rt, float px, float py, float pw, float ph)
             => rt.PlaceTopLeft(px * S, py * S, pw * S, ph * S);
 
@@ -266,6 +341,7 @@ namespace ZarDuello.Game
         public void Refresh(MatchController match, PlayerState p)
         {
             // Eldeki kart sayısı herkese açık bilgidir: rakibinki de görünsün.
+            _player = p;
             _name.text = $"{p.Name}\n<size=24>Elde {p.Hand.Count} kart</size>";
             _hp.text = $"{p.Hp}";
             _energy.text = $"{p.Energy}";
@@ -278,6 +354,7 @@ namespace ZarDuello.Game
             for (int i = 0; i < 3; i++)
             {
                 int n = p.Status(FixedStatuses[i]);
+                _slotStatus[i] = FixedStatuses[i];
                 _statusCounts[i].text = n > 0 ? n.ToString() : "";
                 _statusDim[i].enabled = n == 0;
             }
@@ -289,8 +366,12 @@ namespace ZarDuello.Game
                 if (n <= 0) continue;
                 if (slot < 6)
                 {
-                    _statusLabels[slot].text = MatchController.StatusName(st);
+                    var tex = TokenIcon(st);
+                    _statusIcons[slot].texture = tex;
+                    _statusIcons[slot].enabled = tex != null;
+                    _statusLabels[slot].text = tex != null ? "" : MatchController.StatusName(st);
                     _statusCounts[slot].text = n.ToString();
+                    _slotStatus[slot] = st;
                     _statusDim[slot].enabled = false;
                     slot++;
                 }
@@ -299,6 +380,8 @@ namespace ZarDuello.Game
             for (; slot < 6; slot++)
             {
                 _statusLabels[slot].text = "";
+                _statusIcons[slot].enabled = false;
+                _slotStatus[slot] = null;
                 _statusCounts[slot].text = "";
                 _statusDim[slot].enabled = true;
             }

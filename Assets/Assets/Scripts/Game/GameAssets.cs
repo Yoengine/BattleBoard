@@ -54,6 +54,13 @@ namespace ZarDuello.Game
         public Texture2D iconFullscreen;
         public Texture2D iconSoundOn;
         public Texture2D iconSoundOff;
+        [Header("Token ikonları (Tools~/gen_token_icons.py)")]
+        public Texture2D tokenKoruma;
+        public Texture2D tokenAtes;
+        public Texture2D tokenBuyuCemberi;
+        public Texture2D tokenKervan;
+        public Texture2D tokenSu;
+        public Texture2D tokenKasirga;
         [Tooltip("Adalet Şövalyesi'nin kendi zarı: 1-3 Kılıç, 4-5 Kalp, 6 Şimşek")]
         public Texture2D diceAtlasKizilAkinci;
         [Tooltip("Kara Büyücünün zarı: 1-2 Ateş, 3-4 Çember, 5 Kalkan, 6 Kitap")]

@@ -7,7 +7,14 @@ using UnityEngine.UI;
 namespace ZarDuello.Game
 {
     /// <summary>Alt ile büyütülebilen arayüz öğesi (kart görseli, yetenek kutusu).</summary>
-    public sealed class ZoomSource : MonoBehaviour { }
+    public sealed class ZoomSource : MonoBehaviour
+    {
+        /// <summary>
+        /// Doluysa öğenin kopyası yerine bu bilgi paneli gösterilir (ör. durum efekti: ikon, ad, açıklama).
+        /// Verilen ebeveynin altına paneli kurup döndürür; gösterilecek bir şey yoksa null.
+        /// </summary>
+        public System.Func<Transform, RectTransform> BuildDetail;
+    }
 
     /// <summary>
     /// Alt basılıyken imlecin altındaki kartı ya da yetenek kutusunu ekranın ortasında büyük gösterir.
@@ -66,6 +73,20 @@ namespace ZarDuello.Game
             _copy = null;
             _current = src;
             if (src == null) return;
+
+            if (src.BuildDetail != null)
+            {
+                var detail = src.BuildDetail(_layer);
+                if (detail != null)
+                {
+                    _copy = detail.gameObject;
+                    var g = _copy.AddComponent<CanvasGroup>();
+                    g.interactable = false;
+                    g.blocksRaycasts = false;
+                    detail.SetAsLastSibling();
+                }
+                return;
+            }
 
             var srcRt = (RectTransform)src.transform;
             _copy = Instantiate(src.gameObject, _layer, false);
