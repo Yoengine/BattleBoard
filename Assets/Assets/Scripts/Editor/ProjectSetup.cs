@@ -45,6 +45,7 @@ namespace ZarDuello.EditorTools
             ConfigureTexture($"{Art}/Board/player_board.png", TextureWrapMode.Clamp);
             ConfigureTexture($"{Art}/Board/board_art_kara_buyucu.png", TextureWrapMode.Clamp);
             ConfigureTexture($"{Art}/Board/board_art_adalet_sovalyesi.png", TextureWrapMode.Clamp);
+            ConfigureTexture($"{Art}/Board/board_art_col_tuccari.png", TextureWrapMode.Clamp);
             ConfigureTexture($"{Art}/Cards/card_back.png", TextureWrapMode.Clamp);
 
             var assets = LoadOrCreate<GameAssets>($"{DataDir}/GameAssets.asset");
@@ -81,6 +82,7 @@ namespace ZarDuello.EditorTools
             assets.zoneColTuccari = Tex("Board/zone_col_tuccari.png");
             assets.boardArtKaraBuyucu = Tex("Board/board_art_kara_buyucu.png");
             assets.boardArtAdaletSovalyesi = Tex("Board/board_art_adalet_sovalyesi.png");
+            assets.boardArtColTuccari = Tex("Board/board_art_col_tuccari.png");
             assets.iconSword = Tex("Icons/icon_sword.png");
             assets.iconStar = Tex("Icons/icon_star.png");
             assets.iconBolt = Tex("Icons/icon_bolt.png");
