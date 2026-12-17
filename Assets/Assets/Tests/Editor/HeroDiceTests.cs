@@ -88,7 +88,7 @@ namespace ZarDuello.Tests
             Assert.AreEqual(PlayerState.DefaultMaxHp - 15, passive.Hp);
         }
 
-        // ------------------------------------------------------ Kızıl Akıncı
+        // ------------------------------------------------------ Adalet Şövalyesi
 
         private static MatchController AkinciMatch(HeroDef foe = null)
         {

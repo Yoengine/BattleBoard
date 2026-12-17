@@ -5,7 +5,7 @@ using ZarDuello.Core;
 namespace ZarDuello.Game
 {
     /// <summary>
-    /// Kahramanlara özel seçimler HUD'daki seçim panelinde sorulur: Büyücünün token harcaması,
+    /// Kahramanlara özel seçimler HUD'daki seçim panelinde sorulur: Kara Büyücünün token harcaması,
     /// token ödülü ve pasif "zar bükme"; Çöl Tüccarı'nın kart atarak hasarı; tur sonu el sınırı.
     /// </summary>
     public static class MageFlow

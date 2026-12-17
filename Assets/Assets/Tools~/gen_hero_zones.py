@@ -47,7 +47,7 @@ def mage():
     return im
 
 def raider():
-    """Kızıl Akıncı: koyu kırmızı harç arasında kızgın taşlar, turuncu parıltılar."""
+    """Adalet Şövalyesi: koyu kırmızı harç arasında kızgın taşlar, turuncu parıltılar."""
     rnd = random.Random(7)
     im = Image.new("RGB", (N, N), (92, 18, 14)); d = ImageDraw.Draw(im)
     cells = []

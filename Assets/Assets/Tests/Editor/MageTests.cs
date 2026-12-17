@@ -3,7 +3,7 @@ using ZarDuello.Core;
 
 namespace ZarDuello.Tests
 {
-    /// <summary>Büyücü: aabbcd zarı, tokenler (Koruma, Ateş, Büyü Çemberi) ve zar bükme pasifi.</summary>
+    /// <summary>Kara Büyücü: aabbcd zarı, tokenler (Koruma, Ateş, Büyü Çemberi) ve zar bükme pasifi.</summary>
     public class MageTests
     {
         private static DiceFace[] F(params int[] v) => System.Array.ConvertAll(v, x => (DiceFace)x);
@@ -15,11 +15,11 @@ namespace ZarDuello.Tests
             throw new System.ArgumentException(name);
         }
 
-        /// <summary>Büyücü (0) klasik test kahramanına (1) karşı; büyücü başlar.</summary>
+        /// <summary>Kara Büyücü (0) klasik test kahramanına (1) karşı; büyücü başlar.</summary>
         private static MatchController NewMatch(int first = 0)
         {
             var m = new MatchController(
-                new PlayerState(0, "Büyücü", Mage),
+                new PlayerState(0, "Kara Büyücü", Mage),
                 new PlayerState(1, "Bekçi", TestHeroes.Classic),
                 new SystemRandom(5));
             m.Start(first);
@@ -42,7 +42,7 @@ namespace ZarDuello.Tests
             Assert.AreEqual(1, r.Count(DiceSymbol.B));
             Assert.AreEqual(1, r.Count(DiceSymbol.C));
             Assert.AreEqual(1, r.Count(DiceSymbol.D));
-            Assert.AreEqual("Büyücü", Mage.Name);
+            Assert.AreEqual("Kara Büyücü", Mage.Name);
             Assert.AreEqual(7, Mage.Abilities.Count);
             Assert.IsNotNull(Mage.Passive);
             Assert.IsNotNull(Mage.Defence);

@@ -1,4 +1,4 @@
-# Zar Düellosu
+# Battle Board
 
 Özgün, 1v1 zar + kart düello oyunu. Masa üstü (tabletop) görünümlü 3D sahne, fizikle atılan zarlar.
 Unity 6000.3.20f1, URP.
@@ -77,7 +77,7 @@ Her kahramanın yetenekleri ve destesine eklenen 2 özel kartı var.
 | Kahraman | Tarz | Özel kartlar |
 |---|---|---|
 | Sınır Bekçisi | Dengeli / savunmacı: kalkan, şifa, her şeyden biraz | Bekçi Yemini, Sağlam Duruş |
-| Kızıl Akıncı | Saldırgan, **kendi zarı** ile: savunma zarı atılamayan vuruşlar, art arda atak | Savaş Narası, Hücum Emri |
+| Adalet Şövalyesi | Saldırgan, **kendi zarı** ile: savunma zarı atılamayan vuruşlar, art arda atak | Savaş Narası, Hücum Emri |
 | Bataklık Cadısı | Zehir ve sersemletme ile yıpratma (Kurukafa, Yıldız) | Zehir Kazanı, Kara Büyü |
 
 **Kahramana özel zar** (`HeroDice`): her sayının bir sembolü var: 1-2-3 → A, 4-5 → B, 6 → C. Zarın üstünde
@@ -85,7 +85,7 @@ sayı da yazar; seriler sayıyla kontrol edilir (Küçük Seri = 4 sıralı say�
 Kendi zarı olan kahramanın bir **savunma yeteneği** de olur: Defence'ta attığı 3 zarın sonucunu o belirler.
 Diğer kahramanlar şimdilik eski 6 yüzlü zarı (Kalkan 2 engel, Kılıç 1 yansıtma) kullanıyor.
 
-Kızıl Akıncı (zar: 1-3 Kılıç, 4-5 Kalp, 6 Şimşek):
+Adalet Şövalyesi (zar: 1-3 Kılıç, 4-5 Kalp, 6 Şimşek):
 
 | Yetenek | Şart | Etki |
 |---|---|---|

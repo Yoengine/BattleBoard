@@ -49,7 +49,7 @@ namespace ZarDuello.Tests
         [Test]
         public void Ai_HoldsForHeroSpecificAbility()
         {
-            // Kızıl Akıncı (kendi zarı): iki 6 (Şimşek) Şimşek yeteneklerinin anahtarı; tutulmalı.
+            // Adalet Şövalyesi (kendi zarı): iki 6 (Şimşek) Şimşek yeteneklerinin anahtarı; tutulmalı.
             var m = new MatchController(
                 new PlayerState(0, "A", HeroDatabase.KizilAkinci),
                 new PlayerState(1, "B", TestHeroes.Classic),
