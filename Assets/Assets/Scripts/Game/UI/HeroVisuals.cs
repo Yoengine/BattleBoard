@@ -49,6 +49,7 @@ namespace ZarDuello.Game
             {
                 case "bataklik_cadisi": return a.boardArtKaraBuyucu;
                 case "kizil_akinci": return a.boardArtAdaletSovalyesi;
+                case "col_tuccari": return a.boardArtColTuccari;
                 default: return null;
             }
         }
@@ -60,6 +61,8 @@ namespace ZarDuello.Game
             {
                 // Adalet Şövalyesi görseli daha parlak (şimşek, gümüş zırh): biraz daha koyu, kırmızı ton.
                 case "kizil_akinci": return new Color(0.16f, 0.03f, 0.04f, 0.30f);
+                // Çöl Tüccarı: sıcak, koyu kum/kahverengi (görselde parlak kum girdapları var).
+                case "col_tuccari": return new Color(0.16f, 0.11f, 0.05f, 0.28f);
                 default: return new Color(0.08f, 0.06f, 0.14f, 0.22f); // koyu mor (Kara Büyücü)
             }
         }
