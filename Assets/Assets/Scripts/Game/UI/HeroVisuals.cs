@@ -42,6 +42,16 @@ namespace ZarDuello.Game
             }
         }
 
+        /// <summary>Oyuncu panosunda yetenek kutularının arkasına serilen kahraman görseli (yoksa null).</summary>
+        public static Texture2D BoardArt(GameAssets a, HeroDef hero)
+        {
+            switch (hero?.Id)
+            {
+                case "bataklik_cadisi": return a.boardArtKaraBuyucu;
+                default: return null;
+            }
+        }
+
         /// <summary>Yer tutucu portrede görünen baş harfler (ör. "SB").</summary>
         public static string Initials(HeroDef hero)
         {

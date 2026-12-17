@@ -38,6 +38,10 @@ namespace ZarDuello.Game
         private readonly Image _activeFrame;
         private readonly Image _hpFlash;
         private float _flashTime;
+        /// <summary>Kahraman görseli olan panoda yetenek kutularının opaklığı.</summary>
+        public const float BoxAlphaWithArt = 0.8f;
+        private float _boxAlpha = 1f;
+        private Color Box(Color c) { c.a = _boxAlpha; return c; }
 
         public PlayerPanelView(Transform parent, GameAssets assets, PlayerState player)
         {
@@ -50,6 +54,17 @@ namespace ZarDuello.Game
             var board = Ui.Raw("Pano", Root, assets.playerBoard);
             board.rectTransform.Stretch();
             board.raycastTarget = false;
+
+            // Kahramana özel pano görseli: panonun üstüne, yetenek kutularının altına serilir.
+            // Görsel varsa kutular yarı saydam olur, böylece karakter kutuların arkasından silik görünür.
+            var art = HeroVisuals.BoardArt(assets, player.Hero);
+            if (art != null)
+            {
+                var artImg = Ui.Raw("Kahraman Görseli", Root, art);
+                artImg.rectTransform.Stretch();
+                artImg.raycastTarget = false;
+                _boxAlpha = BoxAlphaWithArt;
+            }
 
             // Portre alanı: baskılı yazıyı ört; kahraman adı ve unvanı (portre görseli sonradan eklenecek).
             // Portre görseli gelene kadar kahramanın renginde koyu bir yer tutucu.
@@ -88,7 +103,7 @@ namespace ZarDuello.Game
                 if (i == abilities.Count && passive != null)
                 {
                     // Pasif özellik: bir yetenek kutusunu doldurur; tıklanınca kullanılır.
-                    _passiveBack = Ui.Image("Pasif", Root, new Color(0.86f, 0.8f, 0.95f));
+                    _passiveBack = Ui.Image("Pasif", Root, Box(new Color(0.86f, 0.8f, 0.95f)));
                     Place(_passiveBack.rectTransform, x, y, boxW, 290);
                     _passiveBack.gameObject.AddComponent<ZoomSource>();
                     var pbtn = _passiveBack.gameObject.AddComponent<Button>();
@@ -104,7 +119,7 @@ namespace ZarDuello.Game
                 if (i >= abilities.Count)
                 {
                     // Savunma yeteneği: tıklanmaz, Defence'ta savunma zarlarını bu belirler.
-                    var dback = Ui.Image("Savunma", Root, new Color(0.78f, 0.86f, 0.95f));
+                    var dback = Ui.Image("Savunma", Root, Box(new Color(0.78f, 0.86f, 0.95f)));
                     Place(dback.rectTransform, x, y, boxW, 290);
                     dback.raycastTarget = true; // tıklanmaz ama Alt ile büyütülebilsin
                     dback.gameObject.AddComponent<ZoomSource>();
@@ -119,7 +134,7 @@ namespace ZarDuello.Game
                 }
                 var ability = abilities[i];
                 int idx = i;
-                var back = Ui.Image($"Yetenek {i + 1}", Root, Ui.Parchment);
+                var back = Ui.Image($"Yetenek {i + 1}", Root, Box(Ui.Parchment));
                 Place(back.rectTransform, x, y, boxW, 290);
                 back.gameObject.AddComponent<ZoomSource>();
                 var btn = back.gameObject.AddComponent<Button>();
@@ -231,7 +246,7 @@ namespace ZarDuello.Game
             _bonus.text = bonus.Trim();
 
             if (_passiveBack != null)
-                _passiveBack.color = match.CanNudgeDice(p) ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f);
+                _passiveBack.color = Box(match.CanNudgeDice(p) ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f));
 
             bool isActive = match.Active == p && match.Phase != Phase.GameOver;
             // Sıra göstergesi artık masada (oyuncunun masa yarısının çevresi); tahta çerçevesi boyanmaz.
@@ -246,8 +261,8 @@ namespace ZarDuello.Game
                 bool selectable = available != null && available.Contains(i);
                 bool met = showDice && p.Hero.Abilities[i].IsMet(result);
                 _abilityButtons[i].interactable = selectable;
-                _abilityBacks[i].color = selectable ? new Color(1f, 0.95f, 0.6f)
-                    : met ? new Color(0.95f, 0.92f, 0.7f) : Ui.Parchment;
+                _abilityBacks[i].color = Box(selectable ? new Color(1f, 0.95f, 0.6f)
+                    : met ? new Color(0.95f, 0.92f, 0.7f) : Ui.Parchment);
                 var outline = _abilityBacks[i].GetComponent<Outline>();
                 if (selectable || met)
                 {

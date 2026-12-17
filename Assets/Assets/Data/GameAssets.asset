@@ -44,6 +44,7 @@ MonoBehaviour:
   gameBanner: {fileID: 2800000, guid: b0086de1d63f423f8c15542fe21e7f11, type: 3}
   zoneBuyucu: {fileID: 2800000, guid: 66bef56b82bf493d86512aab569c8407, type: 3}
   zoneKizilAkinci: {fileID: 2800000, guid: bd5ca69278a84c34a3ae3f308d65f57c, type: 3}
+  boardArtKaraBuyucu: {fileID: 2800000, guid: ec87112c2eb441499b042d7a4cb7227c, type: 3}
   zoneColTuccari: {fileID: 2800000, guid: 687f8041c96b4fa78dd83c769c3275bd, type: 3}
   iconFullscreen: {fileID: 2800000, guid: 6db5e206921046b8a1d8eb5e29927ceb, type: 3}
   iconSoundOn: {fileID: 2800000, guid: c644773b99e644928f02756b0df58138, type: 3}
