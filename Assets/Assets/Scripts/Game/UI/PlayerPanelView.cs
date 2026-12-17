@@ -25,6 +25,11 @@ namespace ZarDuello.Game
         public event Action PassiveClicked;
 
         private readonly Text _name, _hp, _energy, _bonus;
+        // Eldeki kartlar: adın altında kapalı kart arkaları yelpazesi ve sayısı.
+        private readonly RectTransform _handRow;
+        private readonly Text _handCount;
+        private int _shownHand = -1;
+        private const int MaxHandBacks = 10;
         private readonly Button[] _abilityButtons;
         private readonly Image[] _abilityBacks;
         // Durum daireleri: ilk üçü Zehir, Sersemletme, Kalkan; son üçü o an elde olan diğer efekt ve tokenler.
@@ -89,11 +94,17 @@ namespace ZarDuello.Game
             Place(portrait.rectTransform, 52, 52, 376, 476);
             portrait.raycastTarget = false;
             _name = Ui.Text("Ad", Root, player.Name, 30, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(_name.rectTransform, 60, 70, 360, 160);
+            Place(_name.rectTransform, 60, 60, 360, 90);
+            _handRow = Ui.Rect("El Kartları", Root);
+            Place(_handRow, 60, 155, 360, 150);
+            _handCount = Ui.Text("El Sayısı", Root, "", 30, Color.white, TextAnchor.MiddleRight, FontStyle.Bold);
+            Place(_handCount.rectTransform, 260, 250, 160, 60);
+            _handCount.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            _handCount.raycastTarget = false;
             var hero = Ui.Text("Kahraman", Root, $"{player.Hero.Name}\n<size=18>{player.Hero.Title}</size>", 24,
                 new Color(0.75f, 0.72f, 0.85f));
             hero.supportRichText = true;
-            Place(hero.rectTransform, 60, 250, 360, 160);
+            Place(hero.rectTransform, 60, 300, 360, 120);
             _bonus = Ui.Text("Bonus", Root, "", 20, new Color(0.9f, 0.9f, 0.6f));
             Place(_bonus.rectTransform, 60, 420, 360, 100);
 
@@ -312,6 +323,35 @@ namespace ZarDuello.Game
             return rt;
         }
 
+        /// <summary>
+        /// Eldeki kart sayısı kadar kapalı kart arkasını yelpaze gibi dizer (en fazla MaxHandBacks),
+        /// sağ altına da sayıyı yazar. Sayı değişmedikçe yeniden kurulmaz.
+        /// </summary>
+        private void RefreshHand(int n)
+        {
+            if (n == _shownHand) return;
+            _shownHand = n;
+            for (int i = _handRow.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_handRow.GetChild(i).gameObject);
+            _handCount.text = n > 0 ? $"×{n}" : "Elde kart yok";
+            int shown = Mathf.Min(n, MaxHandBacks);
+            if (shown == 0) return;
+            const float cardH = 130f, cardW = cardH * 5f / 7f, rowW = 260f; // sağdaki sayıya yer kalsın
+            float step = shown > 1 ? Mathf.Min(cardW * 0.7f, (rowW - cardW) / (shown - 1)) : 0f;
+            for (int i = 0; i < shown; i++)
+            {
+                var back = Ui.Raw("Kart Arkası", _handRow, _assets.cardBack);
+                back.raycastTarget = false;
+                var rt = back.rectTransform;
+                rt.PlaceTopLeft((i * step) * S, 10f * S, cardW * S, cardH * S);
+                // Hafif yelpaze: ortadaki dik, kenarlara doğru eğik.
+                float t = shown > 1 ? i / (float)(shown - 1) - 0.5f : 0f;
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition += new Vector2(cardW * 0.5f * S, -cardH * S);
+                rt.localRotation = Quaternion.Euler(0, 0, -t * 16f);
+                back.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            }
+        }
+
         private static void Place(RectTransform rt, float px, float py, float pw, float ph)
             => rt.PlaceTopLeft(px * S, py * S, pw * S, ph * S);
 
@@ -342,7 +382,8 @@ namespace ZarDuello.Game
         {
             // Eldeki kart sayısı herkese açık bilgidir: rakibinki de görünsün.
             _player = p;
-            _name.text = $"{p.Name}\n<size=24>Elde {p.Hand.Count} kart</size>";
+            _name.text = p.Name;
+            RefreshHand(p.Hand.Count);
             _hp.text = $"{p.Hp}";
             _energy.text = $"{p.Energy}";
 
