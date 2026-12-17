@@ -37,6 +37,9 @@ namespace ZarDuello.Game
         public Texture2D menuButton;
         public Texture2D menuOrnament;
         public Texture2D menuTip;
+        public Texture2D gamePanel;
+        public Texture2D gameButton;
+        public Texture2D gameBanner;
         public Texture2D iconFullscreen;
         public Texture2D iconSoundOn;
         public Texture2D iconSoundOff;

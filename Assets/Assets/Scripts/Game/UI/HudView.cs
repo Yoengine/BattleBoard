@@ -36,16 +36,16 @@ namespace ZarDuello.Game
         public HudView(Transform canvas)
         {
             // Üst şerit
-            var bannerBg = Ui.Image("Şerit", canvas, Ui.Dark);
-            bannerBg.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, -16), new Vector2(760, 92));
-            bannerBg.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            // Üst şerit: iki ucu sivri, ekranın tam üst ortasında.
+            var bannerBg = MenuStyle.Banner(Ui.Image("Şerit", canvas, Ui.Dark));
+            bannerBg.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(860, 96));
             _banner = Ui.Text("Başlık", bannerBg.transform, "", 34, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            _banner.rectTransform.PlaceTopLeft(10, 6, 740, 46);
-            _hint = Ui.Text("İpucu", bannerBg.transform, "", 22, new Color(0.85f, 0.85f, 0.9f));
-            _hint.rectTransform.PlaceTopLeft(10, 52, 740, 34);
+            _banner.rectTransform.PlaceTopLeft(70, 10, 720, 44);
+            _hint = Ui.Text("İpucu", bannerBg.transform, "", 22, new Color(0.88f, 0.88f, 0.92f));
+            _hint.rectTransform.PlaceTopLeft(70, 54, 720, 32);
 
             // Sağ sütun
-            var side = Ui.Image("Sağ Panel", canvas, Ui.Dark);
+            var side = MenuStyle.GamePanel(Ui.Image("Sağ Panel", canvas, Ui.Dark));
             // Üstten sabit, alttan elin (ve "Fedayı Geri Al" düğmesinin) hemen üstünde biter:
             // ekran oranı ne olursa olsun kartların üstüne binmez.
             var srt = side.rectTransform;
@@ -54,40 +54,40 @@ namespace ZarDuello.Game
             srt.pivot = new Vector2(1, 1);
             srt.offsetMin = new Vector2(-16 - 380, HandView.TopY + 24);
             srt.offsetMax = new Vector2(-16, -16);
-            side.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
 
-            MenuButton = Ui.Button("Menü", side.transform, "Menü", null, 18);
-            MenuButton.GetComponent<RectTransform>().PlaceTopLeft(262, 10, 100, 32);
+            // Çerçeve kenarı ~16 px: içerik biraz içeriden başlar.
+            MenuButton = MenuStyle.GameButton(Ui.Button("Menü", side.transform, "Menü", null, 18));
+            MenuButton.GetComponent<RectTransform>().PlaceTopLeft(256, 18, 104, 34);
 
             var phaseTitle = Ui.Text("Aşamalar", side.transform, "TUR AKIŞI", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            phaseTitle.rectTransform.PlaceTopLeft(18, 10, 340, 30);
+            phaseTitle.rectTransform.PlaceTopLeft(24, 18, 220, 30);
             _phaseLabels = new Text[_phaseOrder.Length];
             for (int i = 0; i < _phaseOrder.Length; i++)
             {
                 // 7 aşama: satırlar sıkışık tutulur, kombinasyon metni altta kalsın.
                 var t = Ui.Text($"Aşama {i}", side.transform, PhaseInfo.Name(_phaseOrder[i]), 20, Color.gray, TextAnchor.MiddleLeft);
-                t.rectTransform.PlaceTopLeft(26, 42 + i * 26, 340, 26);
+                t.rectTransform.PlaceTopLeft(30, 50 + i * 25, 330, 25);
                 _phaseLabels[i] = t;
             }
 
             _combo = Ui.Text("Kombinasyon", side.transform, "", 22, new Color(0.95f, 0.9f, 0.7f), TextAnchor.UpperLeft);
-            _combo.rectTransform.PlaceTopLeft(18, 230, 344, 62);
+            _combo.rectTransform.PlaceTopLeft(24, 230, 332, 62);
 
-            Primary = Ui.Button("Ana Düğme", side.transform, "", null, 26);
-            Primary.GetComponent<RectTransform>().PlaceTopLeft(18, 298, 344, 60);
-            Secondary = Ui.Button("İkinci Düğme", side.transform, "", null, 22);
-            Secondary.GetComponent<RectTransform>().PlaceTopLeft(18, 366, 344, 48);
+            Primary = MenuStyle.GameButton(Ui.Button("Ana Düğme", side.transform, "", null, 26));
+            Primary.GetComponent<RectTransform>().PlaceTopLeft(24, 298, 332, 60);
+            Secondary = MenuStyle.GameButton(Ui.Button("İkinci Düğme", side.transform, "", null, 22));
+            Secondary.GetComponent<RectTransform>().PlaceTopLeft(24, 366, 332, 48);
 
             var logTitle = Ui.Text("Günlük Başlık", side.transform, "OLAYLAR", 20, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
-            logTitle.rectTransform.PlaceTopLeft(18, 426, 340, 26);
+            logTitle.rectTransform.PlaceTopLeft(24, 426, 332, 26);
             // Günlük alttan büyür; taşan eski satırlar maskelenir.
             var logMask = Ui.Rect("Günlük Maske", side.transform);
             // Günlük, panelin kalan yüksekliğini doldurur.
             logMask.anchorMin = Vector2.zero;
             logMask.anchorMax = Vector2.one;
             logMask.pivot = new Vector2(0.5f, 0.5f);
-            logMask.offsetMin = new Vector2(18, 10);
-            logMask.offsetMax = new Vector2(-18, -454);
+            logMask.offsetMin = new Vector2(24, 18);
+            logMask.offsetMax = new Vector2(-24, -454);
             logMask.gameObject.AddComponent<RectMask2D>();
             _log = Ui.Text("Günlük", logMask, "", 17, new Color(0.85f, 0.85f, 0.85f), TextAnchor.LowerLeft);
             _log.resizeTextForBestFit = false;
@@ -104,26 +104,25 @@ namespace ZarDuello.Game
             var ov = Ui.Image("Kaplama", canvas, new Color(0.02f, 0.02f, 0.03f, 0.94f));
             ov.rectTransform.Stretch();
             _overlay = ov.rectTransform;
-            var box = Ui.Image("Kutu", ov.transform, Ui.Dark);
-            box.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 360));
-            box.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
-            _overlayTitle = Ui.Text("Başlık", box.transform, "", 54, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            _overlayTitle.rectTransform.PlaceTopLeft(20, 24, 720, 80);
-            _overlayBody = Ui.Text("Metin", box.transform, "", 28, Color.white);
-            _overlayBody.rectTransform.PlaceTopLeft(20, 110, 720, 120);
-            _overlayA = Ui.Button("A", box.transform, "", () => _onA?.Invoke(), 28);
-            _overlayB = Ui.Button("B", box.transform, "", () => _onB?.Invoke(), 28);
+            // Uyarı / onay kutuları ana menüyle aynı tasarımda (lacivert, altın süs, gotik yazı).
+            var box = MenuStyle.Panel(Ui.Image("Kutu", ov.transform, Ui.Dark), topOrnament: true, bottomOrnament: true);
+            box.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 380));
+            _overlayTitle = MenuStyle.Label(Ui.Text("Başlık", box.transform, "", 60, Ui.Gold), MenuStyle.Gold);
+            _overlayTitle.rectTransform.PlaceTopLeft(30, 34, 700, 80);
+            _overlayBody = Ui.Text("Metin", box.transform, "", 28, MenuStyle.Cream);
+            _overlayBody.rectTransform.PlaceTopLeft(40, 120, 680, 120);
+            _overlayA = MenuStyle.Button(Ui.Button("A", box.transform, "", () => _onA?.Invoke(), 30));
+            _overlayB = MenuStyle.Button(Ui.Button("B", box.transform, "", () => _onB?.Invoke(), 30));
             _overlay.gameObject.SetActive(false);
 
             // Seçim paneli (kart hedefi: zar, yüz, oyuncu, efekt). Zarlar görünsün diye tam ekran değil.
-            var ch = Ui.Image("Seçim", canvas, Ui.Dark);
-            ch.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, -120), new Vector2(760, 330));
-            ch.gameObject.AddComponent<Outline>().effectColor = Ui.Gold;
+            var ch = MenuStyle.Panel(Ui.Image("Seçim", canvas, Ui.Dark), topOrnament: true);
+            ch.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, -120), new Vector2(780, 350));
             _choice = ch.rectTransform;
-            _choiceTitle = Ui.Text("Başlık", ch.transform, "", 28, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
-            _choiceTitle.rectTransform.PlaceTopLeft(16, 10, 728, 48);
-            _choiceCancel = Ui.Button("Vazgeç", ch.transform, "Vazgeç", () => _onCancel?.Invoke(), 22);
-            _choiceCancel.GetComponent<RectTransform>().PlaceTopLeft(580, 272, 164, 44);
+            _choiceTitle = MenuStyle.Label(Ui.Text("Başlık", ch.transform, "", 32, Ui.Gold), MenuStyle.Gold);
+            _choiceTitle.rectTransform.PlaceTopLeft(26, 22, 728, 44);
+            _choiceCancel = MenuStyle.Button(Ui.Button("Vazgeç", ch.transform, "Vazgeç", () => _onCancel?.Invoke(), 24), tips: false);
+            _choiceCancel.GetComponent<RectTransform>().PlaceTopLeft(590, 286, 164, 44);
             _choice.gameObject.SetActive(false);
         }
 
@@ -136,7 +135,7 @@ namespace ZarDuello.Game
             _choiceTitle.text = title;
             _onCancel = onCancel;
             while (_choiceButtons.Count < options.Count)
-                _choiceButtons.Add(Ui.Button($"Seçenek {_choiceButtons.Count}", _choice, "", null, 22));
+                _choiceButtons.Add(MenuStyle.Button(Ui.Button($"Seçenek {_choiceButtons.Count}", _choice, "", null, 22), tips: false));
             for (int i = 0; i < _choiceButtons.Count; i++)
             {
                 var b = _choiceButtons[i];
@@ -148,7 +147,7 @@ namespace ZarDuello.Game
                 var act = options[i].OnClick;
                 b.onClick.AddListener(() => act());
                 int col = i % 3, row = i / 3;
-                b.GetComponent<RectTransform>().PlaceTopLeft(16 + col * 246, 66 + row * 50, 236, 44);
+                b.GetComponent<RectTransform>().PlaceTopLeft(26 + col * 246, 76 + row * 50, 236, 44);
             }
             _choice.gameObject.SetActive(true);
             _choice.SetAsLastSibling();
@@ -206,8 +205,8 @@ namespace ZarDuello.Game
             bool two = b != null;
             _overlayB.gameObject.SetActive(two);
             if (two) _overlayB.SetLabel(b);
-            _overlayA.GetComponent<RectTransform>().PlaceTopLeft(two ? 60 : 230, 260, 300, 70);
-            _overlayB.GetComponent<RectTransform>().PlaceTopLeft(400, 260, 300, 70);
+            _overlayA.GetComponent<RectTransform>().PlaceTopLeft(two ? 60 : 230, 268, 300, 70);
+            _overlayB.GetComponent<RectTransform>().PlaceTopLeft(400, 268, 300, 70);
             _overlay.gameObject.SetActive(true);
             _overlay.SetAsLastSibling();
         }

@@ -38,7 +38,7 @@ namespace ZarDuello.Game
             _title = Ui.Text("Başlık", Root, "", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             _title.rectTransform.PlaceTopLeft(0, 0, Width - 200, 30);
             // Son fedayı geri alma düğmesi (yalnızca geri alınabilecek feda varken görünür).
-            _undo = Ui.Button("Geri Al", Root, "Geri Al", () => UndoClicked?.Invoke(), 18);
+            _undo = MenuStyle.GameButton(Ui.Button("Geri Al", Root, "Geri Al", () => UndoClicked?.Invoke(), 18));
             _undo.GetComponent<RectTransform>().PlaceTopLeft(Width - 190, -2, 190, 32);
             _row = Ui.Rect("Kartlar", Root);
             _row.PlaceTopLeft(0, 32, Width, CardH + 60);
@@ -109,11 +109,11 @@ namespace ZarDuello.Game
                 dim.raycastTarget = false;
             }
 
-            var play = Ui.Button("Oyna", holder, "Oyna", () => PlayClicked?.Invoke(index), 20);
+            var play = MenuStyle.GameButton(Ui.Button("Oyna", holder, "Oyna", () => PlayClicked?.Invoke(index), 20));
             play.GetComponent<RectTransform>().PlaceTopLeft(0, CardH + 6, CardW * 0.5f - 3, 44);
             play.interactable = playable;
 
-            var sac = Ui.Button("Feda", holder, "Feda", () => SacrificeClicked?.Invoke(index), 20);
+            var sac = MenuStyle.GameButton(Ui.Button("Feda", holder, "Feda", () => SacrificeClicked?.Invoke(index), 20));
             sac.GetComponent<RectTransform>().PlaceTopLeft(CardW * 0.5f + 3, CardH + 6, CardW * 0.5f - 3, 44);
             sac.interactable = canSacrifice;
             return holder.gameObject;
