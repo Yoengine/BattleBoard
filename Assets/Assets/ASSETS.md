@@ -47,7 +47,7 @@ Blender olmadan da çalışılabilir: Unity küpü + `dice_face_atlas.png`.
 | Kart arkası, çerçeveler, panel, ikonlar, masa dokusu | Bu proje için üretildi (`Tools~/gen_placeholders.py`) | Projeye ait |
 | Zar Gotik yazı tipi (Germania One, ğĞşŞ eklendi) | Google Fonts | OFL (`Art/Fonts/ZarGotik-OFL.txt`) |
 | Kahraman pano görselleri (`Art/Board/board_art_kara_buyucu.png`, `board_art_adalet_sovalyesi.png`, `board_art_col_tuccari.png`) | Kullanıcı tarafından ComfyUI (Krea 2 modeli) ile üretildi; Unity'de kırpıldı | **YZ ile üretilmiştir** (ComfyUI, Krea 2) |
-| Sentezlenmiş efektler ve müzik (`Audio/SFX/ui_click`, `turn_alert`, `hit`, `hit_big`, `heal`, `ability`, `token_gain`, `token_spend`, `match_win`, `match_lose`; `Audio/Music/music_menu`, `music_match`) | Bu proje için kodla sentezlendi (`Tools~/gen_audio.py`, NumPy/SciPy; hazır örnek ya da kayıt kullanılmadı) | Projeye ait |
+| Sentezlenmiş efektler ve müzik (`Audio/SFX/ui_click`, `turn_alert`, `hit`, `hit_big`, `heal`, `ability`, `token_gain`, `token_spend`, `match_win`, `match_lose`; `Audio/Music/music_menu`, `music_match`) | Bu proje için kodla sentezlendi (`Tools~/gen_audio.py`, NumPy/SciPy; hazır örnek ya da kayıt kullanılmadı). Üretim kodunu Claude Code yazdı | Projeye ait; **YZ ile üretilmiştir** (Claude Code), 4.7 ve Ek E'de beyan edilir |
 | Unity MCP (`com.coplaydev.unity-mcp`) | github.com/CoplayDev/unity-mcp | MIT (yalnızca editör aracı, oyuna girmez) |
 
 ## Kurallar
