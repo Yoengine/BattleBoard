@@ -17,7 +17,7 @@ namespace ZarDuello.Game
                 case "kizil_akinci": return new Color(0.62f, 0.16f, 0.14f);
                 case "col_tuccari": return new Color(0.72f, 0.55f, 0.25f);
                 case "bataklik_cadisi": return new Color(0.22f, 0.45f, 0.24f);
-                default: return new Color(0.2f, 0.32f, 0.55f); // Sınır Bekçisi
+                default: return new Color(0.2f, 0.32f, 0.55f); // bilinmeyen kahraman
             }
         }
 

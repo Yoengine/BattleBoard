@@ -10,25 +10,19 @@ namespace ZarDuello.Game
         public Material diceMaterial;
         public Material feltMaterial;
         public Material woodMaterial;
-        public Material boardMaterial;
-        public Material cardMaterial;
 
         [Header("Dokular")]
         public Texture2D cardBack;
         public Texture2D frameAttack;
         public Texture2D frameDefense;
         public Texture2D frameUtility;
-        public Texture2D frameUpgrade;
         public Texture2D frameWhite;
         public Texture2D iconPoison;
         public Texture2D iconStun;
         public Texture2D iconShield;
-        public Texture2D iconHeart;
         public Texture2D iconEnergy;
         public Texture2D iconSword;
         public Texture2D iconStar;
-        public Texture2D iconBolt;
-        public Texture2D iconSkull;
         public Texture2D playerBoard;
         public Texture2D diceAtlas;
         [Tooltip("Ana ekran yazı tipi: Zar Gotik (Germania One + Türkçe harfler, SIL OFL 1.1)")]
@@ -70,7 +64,6 @@ namespace ZarDuello.Game
 
         [Header("Sesler")]
         public AudioClip[] diceThrow;
-        public AudioClip diceShuffle;
         public AudioClip[] cardPlace;
         public AudioClip[] cardSlide;
         public AudioClip[] chips;

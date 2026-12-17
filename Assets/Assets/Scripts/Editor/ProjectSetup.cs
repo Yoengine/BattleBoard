@@ -52,19 +52,15 @@ namespace ZarDuello.EditorTools
             assets.diceMaterial = MakeMaterial("Zar", Tex("Dice/dice_face_atlas.png"), Vector2.one, 0.45f, false);
             assets.feltMaterial = MakeMaterial("MasaKecesi", Tex("Board/table_felt.png"), new Vector2(6, 4), 0.05f, false);
             assets.woodMaterial = MakeMaterial("Ahsap", Tex("Board/table_wood_edge.png"), new Vector2(4, 1), 0.3f, false);
-            assets.boardMaterial = MakeMaterial("OyuncuPaneli", Tex("Board/player_board.png"), Vector2.one, 0.1f, false);
-            assets.cardMaterial = MakeMaterial("KartArkasi", Tex("Cards/card_back.png"), Vector2.one, 0.2f, false);
 
             assets.cardBack = Tex("Cards/card_back.png");
             assets.frameAttack = Tex("Cards/card_frame_attack.png");
             assets.frameDefense = Tex("Cards/card_frame_defense.png");
             assets.frameUtility = Tex("Cards/card_frame_utility.png");
-            assets.frameUpgrade = Tex("Cards/card_frame_upgrade.png");
             assets.frameWhite = Tex("Cards/card_frame_white.png");
             assets.iconPoison = Tex("Icons/icon_drop.png");
             assets.iconStun = Tex("Icons/icon_spiral.png");
             assets.iconShield = Tex("Icons/icon_shield.png");
-            assets.iconHeart = Tex("Icons/icon_heart.png");
             assets.iconEnergy = Tex("Icons/icon_gem.png");
             assets.iconFullscreen = Tex("Icons/icon_fullscreen.png");
             assets.iconSoundOn = Tex("Icons/icon_sound_on.png");
@@ -91,8 +87,6 @@ namespace ZarDuello.EditorTools
             assets.boardArtColTuccari = Tex("Board/board_art_col_tuccari.png");
             assets.iconSword = Tex("Icons/icon_sword.png");
             assets.iconStar = Tex("Icons/icon_star.png");
-            assets.iconBolt = Tex("Icons/icon_bolt.png");
-            assets.iconSkull = Tex("Icons/icon_skull.png");
             assets.playerBoard = Tex("Board/player_board.png");
             assets.diceAtlas = Tex("Dice/dice_face_atlas.png");
             assets.diceAtlasKizilAkinci = Tex("Dice/dice_atlas_kizil_akinci.png");
@@ -100,7 +94,6 @@ namespace ZarDuello.EditorTools
             assets.diceAtlasColTuccari = Tex("Dice/dice_atlas_col_tuccari.png");
 
             assets.diceThrow = Clips("dieThrow");
-            assets.diceShuffle = Clips("dieShuffle").FirstOrDefault();
             assets.cardPlace = Clips("cardPlace");
             assets.cardSlide = Clips("cardSlide");
             assets.chips = Clips("chipsCollide");

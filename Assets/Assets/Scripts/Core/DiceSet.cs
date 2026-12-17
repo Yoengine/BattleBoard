@@ -121,13 +121,5 @@ namespace ZarDuello.Core
             _values[index] = face;
             Changed?.Invoke();
         }
-
-        public void SetValues(params DiceFace[] faces)
-        {
-            if (faces.Length != _values.Length) throw new ArgumentException("Zar sayısı uyuşmuyor");
-            Array.Copy(faces, _values, faces.Length);
-            if (RollsMade == 0) RollsMade = 1;
-            Changed?.Invoke();
-        }
     }
 }
