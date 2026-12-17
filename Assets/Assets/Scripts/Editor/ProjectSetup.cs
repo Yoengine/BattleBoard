@@ -98,9 +98,28 @@ namespace ZarDuello.EditorTools
             assets.cardSlide = Clips("cardSlide");
             assets.chips = Clips("chipsCollide");
 
+            AssignGeneratedAudio(assets);
             EditorUtility.SetDirty(assets);
             AssetDatabase.SaveAssets();
             return assets;
+        }
+
+        /// <summary>Tools~/gen_audio.py ile üretilen sesleri ve müzikleri bağlar.</summary>
+        public static void AssignGeneratedAudio(GameAssets a)
+        {
+            AudioClip C(string rel) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Root}/Audio/{rel}");
+            a.musicMenu = C("Music/music_menu.wav");
+            a.musicMatch = C("Music/music_match.wav");
+            a.sfxClick = C("SFX/ui_click.wav");
+            a.sfxTurnAlert = C("SFX/turn_alert.wav");
+            a.sfxWin = C("SFX/match_win.wav");
+            a.sfxLose = C("SFX/match_lose.wav");
+            a.sfxHit = C("SFX/hit.wav");
+            a.sfxHitBig = C("SFX/hit_big.wav");
+            a.sfxHeal = C("SFX/heal.wav");
+            a.sfxAbility = C("SFX/ability.wav");
+            a.sfxTokenGain = C("SFX/token_gain.wav");
+            a.sfxTokenSpend = C("SFX/token_spend.wav");
         }
 
         private static Texture2D Tex(string rel) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/{rel}");

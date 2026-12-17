@@ -38,6 +38,7 @@ namespace ZarDuello.Game
         {
             var canvas = Ui.CreateCanvas("Menü").transform;
             MenuStyle.Init(assets);
+            GameAudio.Create(assets.musicMenu, assets.sfxClick);
 
             var title = MenuStyle.Label(Ui.Text("Başlık", canvas, "BATTLE BOARD", 120, Ui.Gold), MenuStyle.Gold);
             title.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(1400, 140));

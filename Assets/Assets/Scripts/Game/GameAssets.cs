@@ -67,5 +67,18 @@ namespace ZarDuello.Game
         public AudioClip[] cardPlace;
         public AudioClip[] cardSlide;
         public AudioClip[] chips;
+        [Header("Sentezlenmiş sesler ve müzik (Tools~/gen_audio.py)")]
+        public AudioClip musicMenu;
+        public AudioClip musicMatch;
+        public AudioClip sfxClick;
+        public AudioClip sfxTurnAlert;
+        public AudioClip sfxWin;
+        public AudioClip sfxLose;
+        public AudioClip sfxHit;
+        public AudioClip sfxHitBig;
+        public AudioClip sfxHeal;
+        public AudioClip sfxAbility;
+        public AudioClip sfxTokenGain;
+        public AudioClip sfxTokenSpend;
     }
 }
