@@ -113,6 +113,8 @@ namespace ZarDuello.Game
         public static Button GameButton(Button b)
         {
             Slice(b.GetComponent<Image>(), _gameButton);
+            var label = b.GetComponentInChildren<Text>();
+            if (label != null) { label.font = Font; label.fontStyle = FontStyle.Normal; label.color = Gold; }
             var colors = b.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = new Color(1.3f, 1.25f, 1.1f);
@@ -121,6 +123,16 @@ namespace ZarDuello.Game
             colors.disabledColor = new Color(0.78f, 0.74f, 0.66f, 1f);
             b.colors = colors;
             return b;
+        }
+
+        /// <summary>Oyun içi panel başlığı: gotik yazı, altın renk, koyu gölge.</summary>
+        public static Text GameTitle(Text t)
+        {
+            Label(t, Gold);
+            var sh = t.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0, 0, 0, 0.8f);
+            sh.effectDistance = new Vector2(2, -2);
+            return t;
         }
 
         /// <summary>Üst durum şeridi: iki ucu sivri altıgen şerit.</summary>

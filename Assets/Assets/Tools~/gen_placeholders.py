@@ -104,7 +104,8 @@ d.text((65, 65), "2", font=font(56), fill=(255, 255, 255), anchor="mm")
 save(g, "Cards", "card_layout_guide.png")
 
 # ---------- Oyuncu paneli ----------
-BW, BH = 2048, 1024
+# Deste/atılan kutuları panodan çıkarıldı (yığınlar panonun sağında, masada durur).
+BW, BH = 1720, 1024
 b = Image.new("RGBA", (BW, BH), (46, 38, 58, 255)); d = ImageDraw.Draw(b)
 d.rounded_rectangle([8, 8, BW - 8, BH - 8], 40, outline=GOLD, width=12)
 # Portre
@@ -133,11 +134,6 @@ for k, (kind, col) in enumerate([("drop", (90, 180, 70)), ("spiral", (170, 110, 
     x = 540 + k*185
     d.ellipse([x, 800, x + 150, 950], outline=(120, 110, 140), width=5)
     if kind: draw_symbol(d, kind, x + 75, 875, 50, col + (255,))
-# Deste / atılanlar
-for i, lab in enumerate(["DESTE", "ATILAN"]):
-    x = 1700 + 0; y = 40 + i*470
-    d.rounded_rectangle([1700, y, 2008, y + 430], 20, outline=GOLD, width=6)
-    d.text((1854, y + 215), lab, font=font(36), fill=(150, 140, 170), anchor="mm")
 save(b, "Board", "player_board.png")
 
 # ---------- Masa dokusu (döşenebilir keçe) ----------

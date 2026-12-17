@@ -14,13 +14,17 @@ namespace ZarDuello.Game
     {
         public const float Width = 640f;
         private const float S = Width / 2048f;
+        /// <summary>Pano görselinin tasarım genişliği (deste/atılan kutuları çıkarıldı: 2048 yerine 1720).</summary>
+        public const float DesignWidth = 1720f;
+        /// <summary>Panonun canvas genişliği (yükseklik Width / 2).</summary>
+        public const float CanvasWidth = DesignWidth * S;
 
         public RectTransform Root { get; }
         public event Action<int> AbilityClicked;
         /// <summary>Pasif özellik kutusuna tıklandı (ör. büyücünün zar bükmesi).</summary>
         public event Action PassiveClicked;
 
-        private readonly Text _name, _hp, _energy, _deck, _discard, _bonus;
+        private readonly Text _name, _hp, _energy, _bonus;
         private readonly Button[] _abilityButtons;
         private readonly Image[] _abilityBacks;
         // Durum daireleri: ilk üçü Zehir, Sersemletme, Kalkan; son üçü o an elde olan diğer efekt ve tokenler.
@@ -38,7 +42,7 @@ namespace ZarDuello.Game
         public PlayerPanelView(Transform parent, GameAssets assets, PlayerState player)
         {
             Root = Ui.Rect($"Panel {player.Name}", parent);
-            Root.sizeDelta = new Vector2(Width, Width / 2f);
+            Root.sizeDelta = new Vector2(CanvasWidth, Width / 2f);
 
             _activeFrame = Ui.Image("Aktif Çerçeve", Root, new Color(1f, 0.85f, 0.3f, 0.0f));
             _activeFrame.rectTransform.Stretch(-6);
@@ -153,10 +157,6 @@ namespace ZarDuello.Game
                 _statusCounts[i] = t;
             }
 
-            _deck = Ui.Text("Deste", Root, "", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(_deck.rectTransform, 1710, 300, 290, 100);
-            _discard = Ui.Text("Atılan", Root, "", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Place(_discard.rectTransform, 1710, 770, 290, 100);
         }
 
         private static void Place(RectTransform rt, float px, float py, float pw, float ph)
@@ -190,8 +190,6 @@ namespace ZarDuello.Game
             _name.text = p.Name;
             _hp.text = $"{p.Hp}";
             _energy.text = $"{p.Energy}";
-            _deck.text = p.Deck.Count.ToString();
-            _discard.text = p.Discard.Count.ToString();
 
             string bonus = "";
             if (p.NextAttackBonus > 0) bonus += $"Sonraki saldırı +{p.NextAttackBonus}\n";

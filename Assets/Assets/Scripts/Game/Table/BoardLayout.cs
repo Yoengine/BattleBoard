@@ -19,11 +19,12 @@ namespace ZarDuello.Game
         /// <summary>Ortadaki şeridin yarı derinliği (zar tepsisi bunun içine sığar).</summary>
         public const float StripHalfDepth = 1.85f;
         /// <summary>Oyuncu panosu (player_board.png 2:1 oranında).</summary>
-        public static readonly Vector2 BoardSize = new Vector2(7.6f, 3.8f);
+        // Deste/atılan kutuları panodan çıkarıldı: genişlik 7.6 * 1720/2048, sol kenar aynı yerde (-8.3).
+        public static readonly Vector2 BoardSize = new Vector2(7.6f * PlayerPanelView.DesignWidth / 2048f, 3.8f);
         /// <summary>Panonun masadaki x konumu (panolar solda; sağ taraf HUD'un altında kalır).</summary>
-        public const float BoardX = -4.5f;
+        public static readonly float BoardX = -8.3f + BoardSize.x * 0.5f;
         /// <summary>Kart yuvası boyutu (poker oranı 5:7).</summary>
-        public static readonly Vector2 PileSize = new Vector2(1.25f, 1.75f);
+        public static readonly Vector2 PileSize = new Vector2(1.05f, 1.47f);
 
         /// <summary>Zar tepsisinin merkezi ve boyutu.</summary>
         public static readonly Vector3 TrayCenter = new Vector3(0.6f, 0f, 0f);
@@ -35,12 +36,16 @@ namespace ZarDuello.Game
         public static Vector3 BoardCenter(int playerIndex)
             => new Vector3(BoardX, 0f, SideSign(playerIndex) * (StripHalfDepth + 0.3f + BoardSize.y * 0.5f));
 
-        /// <summary>Deste (0) ve atılan (1) yuvalarının merkezi: panonun sağında, yan yana.</summary>
+        /// <summary>
+        /// Deste (0) ve atılan (1) yuvalarının merkezi: panonun hemen sağında, üst üste (deste üstte).
+        /// Böylece el büyüyünce ekrandaki kartlar yığınları kapatmaz.
+        /// </summary>
         public static Vector3 PileCenter(int playerIndex, int slot)
         {
             var b = BoardCenter(playerIndex);
-            float x = BoardX + BoardSize.x * 0.5f + 0.35f + PileSize.x * 0.5f + slot * (PileSize.x + 0.25f);
-            return new Vector3(x, 0f, b.z);
+            float x = BoardX + BoardSize.x * 0.5f + 0.35f + PileSize.x * 0.5f;
+            float dz = PileSize.y * 0.5f + 0.25f; // aradaki boşlukta üstteki yığının etiketi durur
+            return new Vector3(x, 0f, b.z + (slot == 0 ? dz : -dz));
         }
 
         /// <summary>
@@ -63,7 +68,7 @@ namespace ZarDuello.Game
             baseBox.GetComponent<MeshRenderer>().sharedMaterial = assets.woodMaterial;
             baseBox.layer = 2; // zar tıklamalarını engellemesin
 
-            var canvas = WorldCanvas("Pano Canvas", root, new Vector2(PlayerPanelView.Width, PlayerPanelView.Width / 2f),
+            var canvas = WorldCanvas("Pano Canvas", root, new Vector2(PlayerPanelView.CanvasWidth, PlayerPanelView.Width / 2f),
                 BoardSize.x, 0.085f, cam);
             return (RectTransform)canvas.transform;
         }
@@ -143,6 +148,25 @@ namespace ZarDuello.Game
             foreach (Transform c in root.transform) c.gameObject.layer = 2;
             root.SetActive(false);
             return root;
+        }
+
+        /// <summary>
+        /// Orta şeritte, zar tepsisinin yanında oyuncuya sorulan sorunun yazısı:
+        /// 1. oyuncu için tepsinin sol altında, 2. oyuncu için sağ üstünde (kendi tarafında).
+        /// </summary>
+        public static Text BuildPromptLabel(Transform table, int playerIndex, Camera cam)
+        {
+            var root = new GameObject($"Soru Yazısı {playerIndex + 1}").transform;
+            root.SetParent(table, false);
+            float trayLeft = TrayCenter.x - TraySize.x * 0.5f, trayRight = TrayCenter.x + TraySize.x * 0.5f;
+            float x = playerIndex == 0 ? (-9.3f + trayLeft) * 0.5f : trayRight + 2.9f;
+            root.localPosition = new Vector3(x, 0f, SideSign(playerIndex) * StripHalfDepth * 0.62f);
+            var canvas = WorldCanvas("Soru Canvas", root, new Vector2(1100, 150), 5.6f, 0.01f, cam);
+            var t = Ui.Text("Soru", canvas.transform, "", 52, Ui.Gold, TextAnchor.MiddleCenter);
+            t.rectTransform.Stretch();
+            t.font = MenuStyle.Font;
+            t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
+            return t;
         }
 
         private static GameObject Quad(string name, Transform parent, GameAssets assets, Vector3 pos, Vector2 size, Color color)

@@ -39,7 +39,7 @@ namespace ZarDuello.Game
             // Üst şerit: iki ucu sivri, ekranın tam üst ortasında.
             var bannerBg = MenuStyle.Banner(Ui.Image("Şerit", canvas, Ui.Dark));
             bannerBg.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -12), new Vector2(860, 96));
-            _banner = Ui.Text("Başlık", bannerBg.transform, "", 34, Ui.Gold, TextAnchor.MiddleCenter, FontStyle.Bold);
+            _banner = MenuStyle.GameTitle(Ui.Text("Başlık", bannerBg.transform, "", 38, Ui.Gold));
             _banner.rectTransform.PlaceTopLeft(70, 10, 720, 44);
             _hint = Ui.Text("İpucu", bannerBg.transform, "", 22, new Color(0.88f, 0.88f, 0.92f));
             _hint.rectTransform.PlaceTopLeft(70, 54, 720, 32);
@@ -59,13 +59,14 @@ namespace ZarDuello.Game
             MenuButton = MenuStyle.GameButton(Ui.Button("Menü", side.transform, "Menü", null, 18));
             MenuButton.GetComponent<RectTransform>().PlaceTopLeft(256, 18, 104, 34);
 
-            var phaseTitle = Ui.Text("Aşamalar", side.transform, "TUR AKIŞI", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var phaseTitle = MenuStyle.GameTitle(Ui.Text("Aşamalar", side.transform, "Tur Akışı", 28, Ui.Gold, TextAnchor.MiddleLeft));
             phaseTitle.rectTransform.PlaceTopLeft(24, 18, 220, 30);
             _phaseLabels = new Text[_phaseOrder.Length];
             for (int i = 0; i < _phaseOrder.Length; i++)
             {
                 // 7 aşama: satırlar sıkışık tutulur, kombinasyon metni altta kalsın.
-                var t = Ui.Text($"Aşama {i}", side.transform, PhaseInfo.Name(_phaseOrder[i]), 20, Color.gray, TextAnchor.MiddleLeft);
+                var t = Ui.Text($"Aşama {i}", side.transform, PhaseInfo.Name(_phaseOrder[i]), 22, Color.gray, TextAnchor.MiddleLeft);
+                t.font = MenuStyle.Font;
                 t.rectTransform.PlaceTopLeft(30, 50 + i * 25, 330, 25);
                 _phaseLabels[i] = t;
             }
@@ -78,7 +79,7 @@ namespace ZarDuello.Game
             Secondary = MenuStyle.GameButton(Ui.Button("İkinci Düğme", side.transform, "", null, 22));
             Secondary.GetComponent<RectTransform>().PlaceTopLeft(24, 366, 332, 48);
 
-            var logTitle = Ui.Text("Günlük Başlık", side.transform, "OLAYLAR", 20, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
+            var logTitle = MenuStyle.GameTitle(Ui.Text("Günlük Başlık", side.transform, "Olaylar", 26, Ui.Gold, TextAnchor.MiddleLeft));
             logTitle.rectTransform.PlaceTopLeft(24, 426, 332, 26);
             // Günlük alttan büyür; taşan eski satırlar maskelenir.
             var logMask = Ui.Rect("Günlük Maske", side.transform);
@@ -168,7 +169,7 @@ namespace ZarDuello.Game
             {
                 bool cur = _phaseOrder[i] == p;
                 _phaseLabels[i].color = cur ? Ui.Gold : new Color(0.55f, 0.55f, 0.6f);
-                _phaseLabels[i].fontStyle = cur ? FontStyle.Bold : FontStyle.Normal;
+                _phaseLabels[i].fontStyle = FontStyle.Normal;
                 _phaseLabels[i].text = (cur ? "» " : "   ") + PhaseInfo.Name(_phaseOrder[i]);
             }
         }
