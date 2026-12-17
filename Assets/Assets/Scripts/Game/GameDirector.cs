@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using ZarDuello.Core;
 
 namespace ZarDuello.Game
@@ -64,6 +65,7 @@ namespace ZarDuello.Game
             var cam = Camera.main;
             _panels = new PlayerPanelView[2];
             _zoneOutlines = new GameObject[2];
+            _prompts = new Text[2];
             _decks = new CardPileView[2];
             _discards = new CardPileView[2];
             for (int i = 0; i < 2; i++)
@@ -72,6 +74,7 @@ namespace ZarDuello.Game
                 // Oyuncu panosu masanın üzerinde (yakın yarı 1. oyuncu, karşı yarı 2. oyuncu).
                 BoardLayout.BuildHeroZone(table, _assets, i, HeroVisuals.Zone(_assets, Match.Players[i].Hero), TableBuilder.TableSize);
                 _zoneOutlines[i] = BoardLayout.BuildZoneOutline(table, _assets, i, TableBuilder.TableSize);
+                _prompts[i] = BoardLayout.BuildPromptLabel(table, i, cam);
                 var board = BoardLayout.BuildBoard(table, _assets, i, cam);
                 _panels[i] = new PlayerPanelView(board, _assets, Match.Players[i]);
                 _panels[i].Root.Stretch();
@@ -105,6 +108,7 @@ namespace ZarDuello.Game
         private bool IsHumanTurn(PlayerState p) => p == Match.Active && IsHumanControl();
         /// <summary>Elinin gösterileceği oyuncu: bilgisayara karşı hep insan, hotseat'te karar veren.</summary>
         private GameObject[] _zoneOutlines;
+        private Text[] _prompts;
         private PlayerState HandOwner => _ai != null ? Match.Players[1 - _ai.Player.Index] : Match.Controller;
 
         private static int SideOf(PlayerState p) => p.Index == 0 ? +1 : -1;
@@ -361,6 +365,9 @@ namespace ZarDuello.Game
                 _discards[i].Set(p.Discard.Count, p.Discard.Count > 0 && !p.DiscardTopHidden ? p.Discard[p.Discard.Count - 1] : null);
             }
             _hand.Refresh(m, HandOwner);
+            // Elin sahibine sorulan soru, orta şeritte onun tarafında yazar.
+            for (int i = 0; i < 2; i++)
+                if (_prompts[i] != null) _prompts[i].text = HandOwner.Index == i && m.Phase != Phase.GameOver ? _hand.Title : "";
             _hud.SetPhase(m.Phase);
             // Zarlar, onları atan kahramanın zarı: Defence'ta pasifin, diğer zamanlarda aktifin.
             if (m.Phase != Phase.GameOver)

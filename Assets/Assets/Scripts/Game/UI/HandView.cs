@@ -30,6 +30,9 @@ namespace ZarDuello.Game
         private readonly Button _undo;
         private readonly List<GameObject> _widgets = new List<GameObject>();
 
+        /// <summary>Elin sahibine sorulan soru / el bilgisi (orta şeritte gösterilir).</summary>
+        public string Title => _title.text;
+
         public HandView(Transform parent, GameAssets assets)
         {
             _assets = assets;
@@ -37,6 +40,8 @@ namespace ZarDuello.Game
             Root.Anchor(new Vector2(0, 0), new Vector2(0, 0), new Vector2(Left, 8), new Vector2(Width, CardH + 92));
             _title = Ui.Text("Başlık", Root, "", 22, Ui.Gold, TextAnchor.MiddleLeft, FontStyle.Bold);
             _title.rectTransform.PlaceTopLeft(0, 0, Width - 200, 30);
+            // Soru artık masanın orta şeridinde, oyuncunun kendi tarafında gösterilir (GameDirector).
+            _title.gameObject.SetActive(false);
             // Son fedayı geri alma düğmesi (yalnızca geri alınabilecek feda varken görünür).
             _undo = MenuStyle.GameButton(Ui.Button("Geri Al", Root, "Geri Al", () => UndoClicked?.Invoke(), 18));
             _undo.GetComponent<RectTransform>().PlaceTopLeft(Width - 190, -2, 190, 32);
