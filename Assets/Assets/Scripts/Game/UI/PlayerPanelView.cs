@@ -90,6 +90,7 @@ namespace ZarDuello.Game
                     // Pasif özellik: bir yetenek kutusunu doldurur; tıklanınca kullanılır.
                     _passiveBack = Ui.Image("Pasif", Root, new Color(0.86f, 0.8f, 0.95f));
                     Place(_passiveBack.rectTransform, x, y, boxW, 290);
+                    _passiveBack.gameObject.AddComponent<ZoomSource>();
                     var pbtn = _passiveBack.gameObject.AddComponent<Button>();
                     pbtn.transition = Selectable.Transition.None;
                     pbtn.onClick.AddListener(() => PassiveClicked?.Invoke());
@@ -105,7 +106,8 @@ namespace ZarDuello.Game
                     // Savunma yeteneği: tıklanmaz, Defence'ta savunma zarlarını bu belirler.
                     var dback = Ui.Image("Savunma", Root, new Color(0.78f, 0.86f, 0.95f));
                     Place(dback.rectTransform, x, y, boxW, 290);
-                    dback.raycastTarget = false;
+                    dback.raycastTarget = true; // tıklanmaz ama Alt ile büyütülebilsin
+                    dback.gameObject.AddComponent<ZoomSource>();
                     var dt = Ui.Text("Ad", dback.transform, $"SAVUNMA\n{defence.Name}", 22, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
                     dt.rectTransform.PlaceTopLeft(4, 4, 192, 60);
                     var dr = Ui.Text("Şart", dback.transform, defence.Requirement, 20, new Color(0.15f, 0.25f, 0.6f), TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -119,6 +121,7 @@ namespace ZarDuello.Game
                 int idx = i;
                 var back = Ui.Image($"Yetenek {i + 1}", Root, Ui.Parchment);
                 Place(back.rectTransform, x, y, boxW, 290);
+                back.gameObject.AddComponent<ZoomSource>();
                 var btn = back.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => AbilityClicked?.Invoke(idx));

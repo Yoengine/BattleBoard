@@ -61,6 +61,7 @@ namespace ZarDuello.Game
         {
             var canvas = Ui.CreateCanvas("HUD");
             MenuStyle.Init(_assets);
+            CardZoomView.Create();
             var table = Tray.transform.parent;
             var cam = Camera.main;
             _panels = new PlayerPanelView[2];

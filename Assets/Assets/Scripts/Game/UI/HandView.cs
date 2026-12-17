@@ -130,15 +130,16 @@ namespace ZarDuello.Game
             var root = Ui.Rect("Görsel", parent);
             root.PlaceTopLeft(0, 0, 750, 1050);
 
-            // Görsel penceresi şeffaf: arkasına koyu zemin ve kart tipinin ikonu.
-            var window = Ui.Image("Pencere", root, new Color(0.16f, 0.15f, 0.2f));
-            window.rectTransform.PlaceTopLeft(60, 150, 630, 450);
-            var icon = Ui.Raw("İkon", window.transform, ColorIcon(assets, card.Color));
-            icon.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 300));
-
+            // Çerçevenin görsel penceresinde renge göre girdaplı zemin var; ikon onun üstünde durur.
             var frame = Ui.Raw("Çerçeve", root, Frame(assets, card.Color));
             frame.rectTransform.PlaceTopLeft(0, 0, 750, 1050);
-            frame.raycastTarget = false;
+            var window = Ui.Rect("Pencere", root);
+            window.PlaceTopLeft(60, 150, 630, 450);
+            var icon = Ui.Raw("İkon", window, ColorIcon(assets, card.Color));
+            icon.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 300));
+            icon.raycastTarget = false;
+            // Alt basılıyken imleç kartın üstündeyse kart büyük gösterilir.
+            root.gameObject.AddComponent<ZoomSource>();
 
             var name = Ui.Text("Ad", root, card.Name, 64, Ui.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             name.rectTransform.PlaceTopLeft(130, 45, 550, 80);
