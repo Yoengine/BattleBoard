@@ -96,7 +96,7 @@ namespace ZarDuello.Game
 
             // Bildirim
             _toast = Ui.Text("Bildirim", canvas, "", 40, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
-            _toast.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(120, 140), new Vector2(900, 80));
+            _toast.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 140), new Vector2(900, 80));
             _toast.gameObject.AddComponent<Outline>().effectColor = Color.black;
             _toast.resizeTextForBestFit = false;
 
@@ -115,9 +115,10 @@ namespace ZarDuello.Game
             _overlayB = MenuStyle.Button(Ui.Button("B", box.transform, "", () => _onB?.Invoke(), 30));
             _overlay.gameObject.SetActive(false);
 
-            // Seçim paneli (kart hedefi: zar, yüz, oyuncu, efekt). Zarlar görünsün diye tam ekran değil.
+            // Seçim paneli (kart hedefi: zar, yüz, oyuncu, efekt). Arka planı kapatmaz.
+            // Seçim paneli de diğer uyarı kutuları gibi ekranın tam ortasında.
             var ch = MenuStyle.Panel(Ui.Image("Seçim", canvas, Ui.Dark), topOrnament: true);
-            ch.rectTransform.Anchor(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(120, -120), new Vector2(780, 350));
+            ch.rectTransform.Anchor(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 350));
             _choice = ch.rectTransform;
             _choiceTitle = MenuStyle.Label(Ui.Text("Başlık", ch.transform, "", 32, Ui.Gold), MenuStyle.Gold);
             _choiceTitle.rectTransform.PlaceTopLeft(26, 22, 728, 44);

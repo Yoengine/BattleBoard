@@ -102,6 +102,27 @@ namespace ZarDuello.Game
                     new Color(0.83f, 0.69f, 0.22f)).layer = 2;
         }
 
+        /// <summary>
+        /// Oyuncunun masa yarısını (orta şeritten masa kenarına kadar, açık yeşil keçe) kahraman desenine boyar.
+        /// Orta şerit ve zar tepsisi üstte kaldığı için değişmez. Yalnızca maç sahnesinde çağrılır.
+        /// </summary>
+        public static void BuildHeroZone(Transform table, GameAssets assets, int playerIndex, Texture2D pattern, Vector2 tableSize)
+        {
+            if (pattern == null) return;
+            float depth = tableSize.y * 0.5f - StripHalfDepth;
+            float z = SideSign(playerIndex) * (StripHalfDepth + depth * 0.5f);
+            var q = Quad($"Kahraman Zemini {playerIndex + 1}", table, assets, new Vector3(0, 0.0015f, z), new Vector2(tableSize.x, depth), Color.white);
+            q.layer = 2;
+            var m = q.GetComponent<MeshRenderer>().sharedMaterial;
+            const float tileWorld = 2.4f; // bir desen karesinin masadaki boyu
+            if (m.HasProperty("_BaseMap"))
+            {
+                m.SetTexture("_BaseMap", pattern);
+                m.SetTextureScale("_BaseMap", new Vector2(tableSize.x / tileWorld, depth / tileWorld));
+            }
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.9f, 0.9f, 0.9f));
+        }
+
         private static GameObject Quad(string name, Transform parent, GameAssets assets, Vector3 pos, Vector2 size, Color color)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);

@@ -69,6 +69,7 @@ namespace ZarDuello.Game
             {
                 int idx = i;
                 // Oyuncu panosu masanın üzerinde (yakın yarı 1. oyuncu, karşı yarı 2. oyuncu).
+                BoardLayout.BuildHeroZone(table, _assets, i, HeroVisuals.Zone(_assets, Match.Players[i].Hero), TableBuilder.TableSize);
                 var board = BoardLayout.BuildBoard(table, _assets, i, cam);
                 _panels[i] = new PlayerPanelView(board, _assets, Match.Players[i]);
                 _panels[i].Root.Stretch();

@@ -30,6 +30,18 @@ namespace ZarDuello.Game
             return a.diceAtlas;
         }
 
+        /// <summary>Oyuncunun masa yarısına serilen kahraman zemini (yoksa null: yeşil keçe kalır).</summary>
+        public static Texture2D Zone(GameAssets a, HeroDef hero)
+        {
+            switch (hero?.Id)
+            {
+                case "bataklik_cadisi": return a.zoneBuyucu;
+                case "kizil_akinci": return a.zoneKizilAkinci;
+                case "col_tuccari": return a.zoneColTuccari;
+                default: return null;
+            }
+        }
+
         /// <summary>Yer tutucu portrede görünen baş harfler (ör. "SB").</summary>
         public static string Initials(HeroDef hero)
         {
