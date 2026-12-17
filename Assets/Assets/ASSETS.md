@@ -12,7 +12,8 @@ Oyunun tüm dosyaları `Assets/Assets/` altında. `~` ile biten klasörleri Unit
 | `Art/Icons/` | Durum efekti ve token ikonları (`Tools~/gen_token_icons.py`), ekran düğmesi ikonları (256px, şeffaf) |
 | `Art/UI/` | Menü ve oyun içi panel/düğme çerçeveleri (`Tools~/gen_menu_frames.py`) |
 | `Art/Fonts/` | Zar Gotik yazı tipi (Germania One'dan türetildi, OFL) |
-| `Audio/SFX/` | Kenney sesleri: zar atma, kart koyma/kaydırma, fiş |
+| `Audio/SFX/` | Kenney sesleri (zar atma, kart koyma/kaydırma, fiş) ve sentezlenmiş efektler (tıklama, sıra uyarısı, vuruş, iyileşme, yetenek, token, kazanma/kaybetme) |
+| `Audio/Music/` | Sentezlenmiş menü ve maç müziği (döngü) |
 | `Materials/ Scenes/ Scripts/ Tests/ Data/` | Malzemeler, sahneler, kod, testler, GameAssets |
 | `Tools~/gen_placeholders.py` | Yer tutucu görselleri yeniden üretir: `python gen_placeholders.py <Assets/Assets yolu>` |
 
@@ -46,6 +47,7 @@ Blender olmadan da çalışılabilir: Unity küpü + `dice_face_atlas.png`.
 | Kart arkası, çerçeveler, panel, ikonlar, masa dokusu | Bu proje için üretildi (`Tools~/gen_placeholders.py`) | Projeye ait |
 | Zar Gotik yazı tipi (Germania One, ğĞşŞ eklendi) | Google Fonts | OFL (`Art/Fonts/ZarGotik-OFL.txt`) |
 | Kahraman pano görselleri (`Art/Board/board_art_kara_buyucu.png`, `board_art_adalet_sovalyesi.png`, `board_art_col_tuccari.png`) | Kullanıcı tarafından ComfyUI (Krea 2 modeli) ile üretildi; Unity'de kırpıldı | **YZ ile üretilmiştir** (ComfyUI, Krea 2) |
+| Sentezlenmiş efektler ve müzik (`Audio/SFX/ui_click`, `turn_alert`, `hit`, `hit_big`, `heal`, `ability`, `token_gain`, `token_spend`, `match_win`, `match_lose`; `Audio/Music/music_menu`, `music_match`) | Bu proje için kodla sentezlendi (`Tools~/gen_audio.py`, NumPy/SciPy; hazır örnek ya da kayıt kullanılmadı) | Projeye ait |
 | Unity MCP (`com.coplaydev.unity-mcp`) | github.com/CoplayDev/unity-mcp | MIT (yalnızca editör aracı, oyuna girmez) |
 
 ## Kurallar

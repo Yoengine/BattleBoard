@@ -44,8 +44,13 @@ namespace ZarDuello.Game
             Match.Changed += () => _dirty = true;
             Match.Logged += _hud.AddLog;
             Match.Damaged += OnDamaged;
-            Match.Healed += (p, n) => { if (n > 0) _hud.Toast($"{p.Name} +{n} can", new Color(0.5f, 1f, 0.5f)); };
-            Match.AbilityUsed += (p, a) => _hud.Toast($"{p.Name}: {a.Name}!", Ui.Gold);
+            Match.Healed += (p, n) =>
+            {
+                if (n <= 0) return;
+                _hud.Toast($"{p.Name} +{n} can", new Color(0.5f, 1f, 0.5f));
+                _sound.Play(_assets.sfxHeal, 0.8f);
+            };
+            Match.AbilityUsed += (p, a) => { _hud.Toast($"{p.Name}: {a.Name}!", Ui.Gold); _sound.Play(_assets.sfxAbility, 0.9f); };
             Match.CardPlayed += (p, c) => Play(_assets.cardPlace);
             Match.CardSacrificed += (p, c) => Play(_assets.chips);
             Match.SacrificeUndone += (p, c) => Play(_assets.cardSlide);
@@ -62,6 +67,7 @@ namespace ZarDuello.Game
         {
             var canvas = Ui.CreateCanvas("HUD");
             MenuStyle.Init(_assets);
+            _sound = GameAudio.Create(_assets.musicMatch, _assets.sfxClick);
             CardZoomView.Create();
             var table = Tray.transform.parent;
             var cam = Camera.main;
@@ -119,6 +125,37 @@ namespace ZarDuello.Game
         private PlayerState HandOwner => _ai != null ? Match.Players[1 - _ai.Player.Index] : Match.Controller;
 
         private List<Transform>[] _sideObjects;
+        private GameAudio _sound;
+        private const int BigHit = 8;
+        /// <summary>Ses için önceki durum: söz sahibi ve oyuncuların token sayıları.</summary>
+        private PlayerState _soundController;
+        private int[,] _lastTokens;
+        private static readonly StatusType[] SoundTokens =
+            { StatusType.Koruma, StatusType.Ates, StatusType.BuyuCemberi, StatusType.Kervan, StatusType.Su };
+
+        /// <summary>
+        /// Söz bir insana geçince (sıra ya da tepki sorusu) uyarı sesi; token kazanınca ve harcayınca ses.
+        /// İlk çağrıda yalnızca durumu kaydeder.
+        /// </summary>
+        private void UpdateSounds(MatchController m)
+        {
+            bool first = _lastTokens == null;
+            if (first) _lastTokens = new int[2, SoundTokens.Length];
+            if (!first && m.Phase != Phase.GameOver && m.Controller != _soundController && !IsAi(m.Controller))
+                _sound.Play(_assets.sfxTurnAlert, 0.7f);
+            _soundController = m.Controller;
+            bool gained = false, spent = false;
+            for (int i = 0; i < 2; i++)
+                for (int k = 0; k < SoundTokens.Length; k++)
+                {
+                    int n = m.Players[i].Status(SoundTokens[k]);
+                    if (!first && n > _lastTokens[i, k]) gained = true;
+                    if (!first && n < _lastTokens[i, k]) spent = true;
+                    _lastTokens[i, k] = n;
+                }
+            if (gained) _sound.Play(_assets.sfxTokenGain, 0.8f);
+            if (spent) _sound.Play(_assets.sfxTokenSpend, 0.8f);
+        }
         /// <summary>Hotseat'te 2. oyuncunun sırası: taraflar yer değiştirmiş, 2. oyuncu yakın yarıda.</summary>
         private bool _swapped;
 
@@ -334,12 +371,17 @@ namespace ZarDuello.Game
             if (amount <= 0) return;
             _panels[p.Index].FlashDamage();
             _hud.Toast($"{p.Name} -{amount}", new Color(1f, 0.4f, 0.4f));
-            Play(_assets.chips);
+            // Büyük vuruş (8 ve üstü) daha ağır bir ses çıkarır.
+            _sound.Play(amount >= BigHit ? _assets.sfxHitBig : _assets.sfxHit);
         }
 
         private void OnGameEnded(PlayerState winner)
         {
             _dirty = true;
+            // Bilgisayara karşı insan kaybettiyse kaybetme, diğer durumlarda kazanma sesi.
+            bool humanLost = _ai != null && winner == _ai.Player;
+            _sound.FadeMusic(0.08f);
+            _sound.Play(humanLost ? _assets.sfxLose : _assets.sfxWin);
             string title = winner == null ? "Berabere!" : $"{winner.Name} kazandı!";
             _hud.ShowOverlay(title, $"{Match.TurnNumber} tur sürdü.", "Yeniden Oyna",
                 () => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex),
@@ -385,6 +427,7 @@ namespace ZarDuello.Game
         {
             var m = Match;
             UpdateSeats(m);
+            UpdateSounds(m);
             for (int i = 0; i < 2; i++)
             {
                 var p = m.Players[i];
