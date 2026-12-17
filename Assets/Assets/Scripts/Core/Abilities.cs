@@ -293,13 +293,12 @@ namespace ZarDuello.Core
                 r => r.Count(DiceSymbol.B) >= 3 && r.Count(DiceSymbol.D) >= 1,
                 r => new AbilityOutcome { TokenChoice = new[] { StatusType.Ates, StatusType.BuyuCemberi } }),
 
-            new AbilityDef("Alev Oku", "Küçük Seri (4 sıralı sayı)", "6 hasar, 1 can",
-                r => r.Has(ComboType.KucukSeri),
-                r => new AbilityOutcome { Damage = 6, Heal = 1 }),
-
-            new AbilityDef("Alev Seli", "Büyük Seri (5 sıralı sayı)", "8 hasar, 3 can",
-                r => r.Has(ComboType.BuyukSeri),
-                r => new AbilityOutcome { Damage = 8, Heal = 3 }),
+            // Küçük ve büyük seri tek kutuda (kullanıcı isteği): büyük seride daha güçlü.
+            new AbilityDef("Alev Oku", "Küçük / Büyük Seri", "Küçük Seri: 6 hasar, 1 can; Büyük Seri: 8 hasar, 3 can",
+                r => r.Has(ComboType.KucukSeri) || r.Has(ComboType.BuyukSeri),
+                r => r.Has(ComboType.BuyukSeri)
+                    ? new AbilityOutcome { Damage = 8, Heal = 3 }
+                    : new AbilityOutcome { Damage = 6, Heal = 1 }),
 
             new AbilityDef("Kehanet", "2 Kalkan", "Her Kalkan için 1 zar at: Ateş → Ateş, Çember → Büyü Çemberi, Kalkan → Koruma tokeni, Kitap → 2 kart",
                 r => r.Count(DiceSymbol.C) >= 2,
