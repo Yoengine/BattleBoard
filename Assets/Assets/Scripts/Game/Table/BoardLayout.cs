@@ -111,9 +111,9 @@ namespace ZarDuello.Game
         /// Oyuncunun masa yarısını (orta şeritten masa kenarına kadar, açık yeşil keçe) kahraman desenine boyar.
         /// Orta şerit ve zar tepsisi üstte kaldığı için değişmez. Yalnızca maç sahnesinde çağrılır.
         /// </summary>
-        public static void BuildHeroZone(Transform table, GameAssets assets, int playerIndex, Texture2D pattern, Vector2 tableSize)
+        public static GameObject BuildHeroZone(Transform table, GameAssets assets, int playerIndex, Texture2D pattern, Vector2 tableSize)
         {
-            if (pattern == null) return;
+            if (pattern == null) return null;
             float depth = tableSize.y * 0.5f - StripHalfDepth;
             float z = SideSign(playerIndex) * (StripHalfDepth + depth * 0.5f);
             var q = Quad($"Kahraman Zemini {playerIndex + 1}", table, assets, new Vector3(0, 0.0015f, z), new Vector2(tableSize.x, depth), Color.white);
@@ -126,6 +126,7 @@ namespace ZarDuello.Game
                 m.SetTextureScale("_BaseMap", new Vector2(tableSize.x / tileWorld, depth / tileWorld));
             }
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.9f, 0.9f, 0.9f));
+            return q;
         }
 
         /// <summary>

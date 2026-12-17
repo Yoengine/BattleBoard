@@ -264,7 +264,8 @@ namespace ZarDuello.Game
 
         public void Refresh(MatchController match, PlayerState p)
         {
-            _name.text = p.Name;
+            // Eldeki kart sayısı herkese açık bilgidir: rakibinki de görünsün.
+            _name.text = $"{p.Name}\n<size=24>Elde {p.Hand.Count} kart</size>";
             _hp.text = $"{p.Hp}";
             _energy.text = $"{p.Energy}";
 
