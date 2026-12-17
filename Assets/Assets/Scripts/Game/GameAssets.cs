@@ -40,7 +40,6 @@ namespace ZarDuello.Game
         public Texture2D gamePanel;
         public Texture2D gameButton;
         public Texture2D gameBanner;
-        public Texture2D gameGem;
         [Header("Kahramana özel masa zeminleri (oyuncunun masa yarısı)")]
         public Texture2D zoneBuyucu;
         public Texture2D zoneKizilAkinci;

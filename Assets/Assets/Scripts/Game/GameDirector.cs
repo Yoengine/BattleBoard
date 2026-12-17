@@ -63,6 +63,7 @@ namespace ZarDuello.Game
             var table = Tray.transform.parent;
             var cam = Camera.main;
             _panels = new PlayerPanelView[2];
+            _zoneOutlines = new GameObject[2];
             _decks = new CardPileView[2];
             _discards = new CardPileView[2];
             for (int i = 0; i < 2; i++)
@@ -70,6 +71,7 @@ namespace ZarDuello.Game
                 int idx = i;
                 // Oyuncu panosu masanın üzerinde (yakın yarı 1. oyuncu, karşı yarı 2. oyuncu).
                 BoardLayout.BuildHeroZone(table, _assets, i, HeroVisuals.Zone(_assets, Match.Players[i].Hero), TableBuilder.TableSize);
+                _zoneOutlines[i] = BoardLayout.BuildZoneOutline(table, _assets, i, TableBuilder.TableSize);
                 var board = BoardLayout.BuildBoard(table, _assets, i, cam);
                 _panels[i] = new PlayerPanelView(board, _assets, Match.Players[i]);
                 _panels[i].Root.Stretch();
@@ -102,6 +104,7 @@ namespace ZarDuello.Game
         private bool IsHumanControl() => !IsAi(Match.Controller) && !Busy;
         private bool IsHumanTurn(PlayerState p) => p == Match.Active && IsHumanControl();
         /// <summary>Elinin gösterileceği oyuncu: bilgisayara karşı hep insan, hotseat'te karar veren.</summary>
+        private GameObject[] _zoneOutlines;
         private PlayerState HandOwner => _ai != null ? Match.Players[1 - _ai.Player.Index] : Match.Controller;
 
         private static int SideOf(PlayerState p) => p.Index == 0 ? +1 : -1;
@@ -351,6 +354,8 @@ namespace ZarDuello.Game
             {
                 var p = m.Players[i];
                 _panels[i].Refresh(m, p);
+                // Sıra kimdeyse (tepki penceresinde söz sahibi) onun masa yarısının çevresi parlar.
+                if (_zoneOutlines[i] != null) _zoneOutlines[i].SetActive(m.Phase != Phase.GameOver && m.Controller == p);
                 _decks[i].Set(p.Deck.Count, null);
                 // Feda edilen (kapalı) kart yığının üstündeyse yüzü gösterilmez.
                 _discards[i].Set(p.Discard.Count, p.Discard.Count > 0 && !p.DiscardTopHidden ? p.Discard[p.Discard.Count - 1] : null);

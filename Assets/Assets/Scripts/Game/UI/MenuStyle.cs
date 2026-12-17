@@ -16,7 +16,7 @@ namespace ZarDuello.Game
 
         private static GameAssets _assets;
         private static Sprite _panel, _button, _ornament, _tip;
-        private static Sprite _gamePanel, _gameButton, _banner, _gem;
+        private static Sprite _gamePanel, _gameButton, _banner;
 
         public static Font Font => _assets != null && _assets.menuFont != null ? _assets.menuFont : Ui.Font;
 
@@ -28,7 +28,6 @@ namespace ZarDuello.Game
             _ornament = Make(assets.menuOrnament, 0);
             _tip = Make(assets.menuTip, 0);
             _gamePanel = Make(assets.gamePanel, 80); // köşe süsleri sabit kalsın
-            _gem = Make(assets.gameGem, 0);
             _gameButton = Make(assets.gameButton, 32);
             _banner = Make(assets.gameBanner, new Vector4(100, 0, 100, 0));
         }
@@ -107,22 +106,10 @@ namespace ZarDuello.Game
         public static Image GamePanel(Image img)
         {
             Slice(img, _gamePanel);
-            Gem(img.transform, 1);
-            Gem(img.transform, 0);
             return img;
         }
 
-        /// <summary>Üst (y=1) ya da alt (y=0) kenarın ortasına gümüş elmas taş.</summary>
-        private static void Gem(Transform parent, float y)
-        {
-            if (_gem == null) return;
-            var g = Ui.Image("Elmas", parent, Color.white);
-            g.sprite = _gem;
-            g.raycastTarget = false;
-            g.rectTransform.Anchor(new Vector2(0.5f, y), new Vector2(0.5f, 0.5f), new Vector2(0, y > 0.5f ? -4 : 4), new Vector2(34, 34));
-        }
-
-        /// <summary>Oyun içi düğme: sarımsı-kahve, gümüş dış hat, altın iç çizgi. Yazı tipi değişmez.</summary>
+        /// <summary>Oyun içi düğme: metalik altın çerçeve. Yazı tipi değişmez.</summary>
         public static Button GameButton(Button b)
         {
             Slice(b.GetComponent<Image>(), _gameButton);
@@ -130,6 +117,8 @@ namespace ZarDuello.Game
             colors.normalColor = Color.white;
             colors.highlightedColor = new Color(1.3f, 1.25f, 1.1f);
             colors.selectedColor = Color.white;
+            // Pasifken de altın desen görünsün (yalnızca biraz sönük).
+            colors.disabledColor = new Color(0.78f, 0.74f, 0.66f, 1f);
             b.colors = colors;
             return b;
         }
@@ -138,7 +127,6 @@ namespace ZarDuello.Game
         public static Image Banner(Image img)
         {
             Slice(img, _banner);
-            Gem(img.transform, 0);
             return img;
         }
 

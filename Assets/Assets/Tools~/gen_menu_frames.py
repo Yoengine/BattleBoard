@@ -104,9 +104,7 @@ def corner_scroll(md, k, x, y, sx, sy, L):
         # ikinci, daha kısa iç kol
         tip2 = (x + sx * (ax * L * 0.55 + bx * 9), y + sy * (ay * L * 0.55 + by * 9))
         md.polygon([(k(x + sx * bx * 9), k(y + sy * by * 9)), (k(tip2[0]), k(tip2[1])), (k(x + sx * (bx * 13 + ax * 6)), k(y + sy * (by * 13 + ay * 6)))], fill=255)
-    cx, cy = x + sx * 18, y + sy * 18
-    md.arc([k(cx - 12), k(cy - 12), k(cx + 12), k(cy + 12)], 0, 360, fill=255, width=k(3))
-    md.polygon([(k(px), k(py)) for px, py in diamond(cx, cy, 6)], fill=255)
+    # (köşedeki küçük halka kullanıcı isteğiyle kaldırıldı)
 
 def game_frame(size, border_w, inset, inner_inset, scroll_len, fill_inset=4, btn=False):
     W, H = size
@@ -188,7 +186,6 @@ items = {
     "game_panel": game_frame((256, 256), 7, 8, 22, 56),
     "game_button": game_frame((160, 96), 5, 5, 13, 0, btn=True),
     "game_banner": banner(),
-    "game_gem": gem(),
 }
 for name, im in items.items():
     p = os.path.join(out, name + ".png"); im.save(p); print(p)
