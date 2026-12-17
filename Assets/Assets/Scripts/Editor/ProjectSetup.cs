@@ -71,6 +71,9 @@ namespace ZarDuello.EditorTools
             assets.menuButton = Tex("UI/menu_button.png");
             assets.menuOrnament = Tex("UI/menu_ornament.png");
             assets.menuTip = Tex("UI/menu_tip.png");
+            assets.gamePanel = Tex("UI/game_panel.png");
+            assets.gameButton = Tex("UI/game_button.png");
+            assets.gameBanner = Tex("UI/game_banner.png");
             assets.iconSword = Tex("Icons/icon_sword.png");
             assets.iconStar = Tex("Icons/icon_star.png");
             assets.iconBolt = Tex("Icons/icon_bolt.png");

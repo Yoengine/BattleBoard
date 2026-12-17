@@ -18,18 +18,18 @@ def cut_rect(d, x0, y0, x1, y1, c):
 def diamond(cx, cy, r):
     return [(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)]
 
-def frame(size, inset, cut, lw, inner_inset, inner_lw, fill, corner_r, inner_col):
+def frame(size, inset, cut, lw, inner_inset, inner_lw, fill, corner_r, inner_col, outer_col=GOLD, corner_col=GOLD):
     W, H = size
     im = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     k = lambda v: v * SS
     outer = [(k(x), k(y)) for x, y in cut_rect(d, inset, inset, W - 1 - inset, H - 1 - inset, cut)]
     d.polygon(outer, fill=fill)
-    d.line(outer + [outer[0]], fill=GOLD, width=k(lw), joint="curve")
+    d.line(outer + [outer[0]], fill=outer_col, width=k(lw), joint="curve")
     ii = inner_inset
     d.rectangle([k(ii), k(ii), k(W - 1 - ii), k(H - 1 - ii)], outline=inner_col, width=max(1, int(k(inner_lw))))
     if corner_r:
         for cx, cy in ((ii, ii), (W - 1 - ii, ii), (ii, H - 1 - ii), (W - 1 - ii, H - 1 - ii)):
-            d.polygon([(k(x), k(y)) for x, y in diamond(cx, cy, corner_r)], fill=GOLD)
+            d.polygon([(k(x), k(y)) for x, y in diamond(cx, cy, corner_r)], fill=corner_col)
     return im.resize((W, H), Image.LANCZOS)
 
 def ornament():
@@ -54,6 +54,29 @@ def tip():
     d.polygon([(x * SS, y * SS) for x, y in diamond(S / 2, S / 2, 6)], fill=GOLD)
     return im.resize((S, S), Image.LANCZOS)
 
+# Oyun içi paneller: eski sarımsı-kahve dolgu, altın desen, gümüş dış hat.
+OLIVE = (71, 60, 36, 242)
+OLIVE_BTN = (84, 70, 48, 250)
+SILVER = (214, 216, 224, 255)
+
+def banner():
+    """Üst durum şeridi: iki ucu sivri (altıgen) uzun şerit. Yatayda 9 dilimli (uçlar sabit)."""
+    W, H, cap = 480, 184, 100
+    im = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    k = lambda v: v * SS
+    def shape(inset):
+        t, b, m = 10 + inset, H - 11 - inset, H / 2
+        tipL, tipR = 6 + inset * 1.4, W - 7 - inset * 1.4
+        return [(cap - 6, t), (W - cap + 6, t), (tipR, m), (W - cap + 6, b), (cap - 6, b), (tipL, m)]
+    outer = [(k(x), k(y)) for x, y in shape(0)]
+    d.polygon(outer, fill=OLIVE)
+    d.line(outer + [outer[0]], fill=SILVER, width=k(4), joint="curve")
+    inner = [(k(x), k(y)) for x, y in shape(14)]
+    d.line(inner + [inner[0]], fill=GOLD, width=k(3), joint="curve")
+    for x in (30, W - 31):
+        d.polygon([(k(px), k(py)) for px, py in diamond(x, H / 2, 9)], fill=GOLD)
+    return im.resize((W, H), Image.LANCZOS)
+
 out = os.path.join(ROOT, "Art", "UI")
 os.makedirs(out, exist_ok=True)
 items = {
@@ -61,6 +84,9 @@ items = {
     "menu_button": frame((160, 96), 4, 14, 3, 12, 1.5, NAVY_BTN, 0, GOLD_SOFT),
     "menu_ornament": ornament(),
     "menu_tip": tip(),
+    "game_panel": frame((256, 256), 6, 26, 3, 20, 2.5, OLIVE, 7, GOLD, SILVER, GOLD),
+    "game_button": frame((160, 96), 4, 14, 3, 12, 2, OLIVE_BTN, 0, GOLD, SILVER),
+    "game_banner": banner(),
 }
 for name, im in items.items():
     p = os.path.join(out, name + ".png"); im.save(p); print(p)

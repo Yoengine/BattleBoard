@@ -16,6 +16,7 @@ namespace ZarDuello.Game
 
         private static GameAssets _assets;
         private static Sprite _panel, _button, _ornament, _tip;
+        private static Sprite _gamePanel, _gameButton, _banner;
 
         public static Font Font => _assets != null && _assets.menuFont != null ? _assets.menuFont : Ui.Font;
 
@@ -26,14 +27,19 @@ namespace ZarDuello.Game
             _button = Make(assets.menuButton, 32);
             _ornament = Make(assets.menuOrnament, 0);
             _tip = Make(assets.menuTip, 0);
+            _gamePanel = Make(assets.gamePanel, 64);
+            _gameButton = Make(assets.gameButton, 32);
+            _banner = Make(assets.gameBanner, new Vector4(100, 0, 100, 0));
         }
 
-        private static Sprite Make(Texture2D tex, float border)
+        private static Sprite Make(Texture2D tex, Vector4 border)
         {
             if (tex == null) return null;
             return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0,
-                SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+                SpriteMeshType.FullRect, border);
         }
+
+        private static Sprite Make(Texture2D tex, float border) => Make(tex, new Vector4(border, border, border, border));
 
         private static void Slice(Image img, Sprite s)
         {
@@ -90,6 +96,36 @@ namespace ZarDuello.Game
                 }
             }
             return b;
+        }
+
+        // ---------------------------------------------------------------- oyun içi
+        // Oyun sırasında sürekli görünen paneller: aynı çerçeve, ama eski sarımsı-kahve dolgu,
+        // altın desen ve gümüş dış hat.
+
+        /// <summary>Oyun içi panel çerçevesi.</summary>
+        public static Image GamePanel(Image img)
+        {
+            Slice(img, _gamePanel);
+            return img;
+        }
+
+        /// <summary>Oyun içi düğme: sarımsı-kahve, gümüş dış hat, altın iç çizgi. Yazı tipi değişmez.</summary>
+        public static Button GameButton(Button b)
+        {
+            Slice(b.GetComponent<Image>(), _gameButton);
+            var colors = b.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.3f, 1.25f, 1.1f);
+            colors.selectedColor = Color.white;
+            b.colors = colors;
+            return b;
+        }
+
+        /// <summary>Üst durum şeridi: iki ucu sivri altıgen şerit.</summary>
+        public static Image Banner(Image img)
+        {
+            Slice(img, _banner);
+            return img;
         }
 
         /// <summary>Ad kutusu: lacivert, ince altın çerçeve, açık renk yazı.</summary>
