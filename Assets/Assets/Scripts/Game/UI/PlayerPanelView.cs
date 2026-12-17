@@ -233,7 +233,8 @@ namespace ZarDuello.Game
                 _passiveBack.color = match.CanNudgeDice(p) ? new Color(1f, 0.9f, 1f) : new Color(0.86f, 0.8f, 0.95f);
 
             bool isActive = match.Active == p && match.Phase != Phase.GameOver;
-            _activeFrame.color = isActive ? new Color(1f, 0.85f, 0.3f, 0.85f) : new Color(0, 0, 0, 0);
+            // Sıra göstergesi artık masada (oyuncunun masa yarısının çevresi); tahta çerçevesi boyanmaz.
+            _activeFrame.color = new Color(0, 0, 0, 0);
 
             bool battle = match.Phase == Phase.Battle;
             var available = isActive && battle && match.BattleStep == BattleStep.Ability && !match.InResponse ? match.AvailableAbilities() : null;

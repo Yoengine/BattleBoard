@@ -123,6 +123,28 @@ namespace ZarDuello.Game
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.9f, 0.9f, 0.9f));
         }
 
+        /// <summary>
+        /// Oyuncunun masa yarısının çevresine altın çerçeve (sıra göstergesi). Başta kapalıdır.
+        /// </summary>
+        public static GameObject BuildZoneOutline(Transform table, GameAssets assets, int playerIndex, Vector2 tableSize)
+        {
+            var root = new GameObject($"Sıra Çerçevesi {playerIndex + 1}");
+            root.transform.SetParent(table, false);
+            const float w = 0.12f, inset = 0.1f;
+            float x0 = -tableSize.x * 0.5f + inset, x1 = tableSize.x * 0.5f - inset;
+            float zIn = SideSign(playerIndex) * (StripHalfDepth + 0.08f);
+            float zOut = SideSign(playerIndex) * (tableSize.y * 0.5f - inset);
+            float zMid = (zIn + zOut) * 0.5f, depth = Mathf.Abs(zOut - zIn);
+            var gold = new Color(1f, 0.82f, 0.25f);
+            Quad("Kenar", root.transform, assets, new Vector3(0, 0.008f, zIn), new Vector2(x1 - x0 + w, w), gold);
+            Quad("Kenar", root.transform, assets, new Vector3(0, 0.008f, zOut), new Vector2(x1 - x0 + w, w), gold);
+            Quad("Kenar", root.transform, assets, new Vector3(x0, 0.008f, zMid), new Vector2(w, depth), gold);
+            Quad("Kenar", root.transform, assets, new Vector3(x1, 0.008f, zMid), new Vector2(w, depth), gold);
+            foreach (Transform c in root.transform) c.gameObject.layer = 2;
+            root.SetActive(false);
+            return root;
+        }
+
         private static GameObject Quad(string name, Transform parent, GameAssets assets, Vector3 pos, Vector2 size, Color color)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
